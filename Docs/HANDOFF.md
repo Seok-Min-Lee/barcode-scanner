@@ -141,8 +141,12 @@ Unity.exe -batchmode -nographics -projectPath <프로젝트> -buildTarget Androi
 > **에디터가 프로젝트를 열고 있으면 배치 빌드는 락 때문에 실패합니다.** 에디터를 닫거나
 > 위 메뉴로 빌드하세요.
 
-> **반드시 새로 빌드해서 설치해야 합니다.** 기기에 깔린 건 08-14 빌드이고, 08-16에
-> `startOnEnable`이 추가된 데다 패키지명까지 바뀌었습니다.
+> **이름 변경 후 빌드는 통과를 확인했습니다(08-16).** `productName`·`companyName`·
+> `applicationIdentifier` 변경이 빌드를 깨지 않습니다.
+
+> **그래도 검증 전에 새로 빌드해서 설치해야 합니다.** 기기에 깔린 건 여전히 08-14
+> 빌드이고, 08-16에 `startOnEnable`이 추가된 데다 앱 ID까지 바뀌었습니다.
+> `Builds/`의 최신 APK는 `260813_1818.apk`입니다.
 
 ### logcat
 
