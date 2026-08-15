@@ -1,7 +1,7 @@
 # 인수인계 — 다음 세션에서 할 일
 
 **작성:** 2026-08-16
-**갱신:** 2026-08-16 — 프로젝트명 변경과 git 정리 완료. 남은 건 **실기기 검증**과 **앱 배선**입니다.
+**갱신:** 2026-08-16 — 실기기 검증까지 완료. 남은 건 **앱 배선** 하나입니다.
 
 이 문서는 **남은 작업 목록**입니다. 무엇을 왜 그렇게 만들었는지는 `Docs/BarcodeScanner.md`에
 있습니다. 그쪽이 본문이고 이 문서는 체크리스트입니다.
@@ -14,7 +14,7 @@
 |---|---|
 | 패키지 | `Packages/com.bameoki.barcodescanner` 0.1.0 — 분리 완료, 알려진 결함 0 |
 | 컴파일 | 6개 구성 통과 (Runtime 2 · Editor 2 · 프로젝트 에디터 스크립트 2) |
-| 실기기 | `c4`·`c8`·`c9` 통과(08-15). **`c1`–`c3`·`c5`·`c6`·`c7`·`D2` 남음** |
+| 실기기 | **9건 전부 판정 완료.** `c6`만 기준 미달(도달 불가 기준) |
 | git | 프로젝트 전체 커밋·푸시 완료 |
 | 앱 | **`AladinBookSearch`가 씬에 없음. ISBN → 알라딘 조회 미배선** |
 
@@ -22,7 +22,7 @@
 **리모트:** `https://github.com/Seok-Min-Lee/barcode-scanner.git` (branch `main`)
 **정리 노트 아티팩트:** https://claude.ai/code/artifact/8644df05-4d4d-440f-87d3-038ae1b78760
 
-**남은 일은 3장과 4장 둘뿐입니다.** 1·2장은 완료 기록이니 넘어가도 됩니다.
+**남은 일은 4장 하나뿐입니다.** 1·2·3장은 완료 기록이니 넘어가도 됩니다.
 
 ---
 
@@ -78,7 +78,7 @@ Copy-Item -Recurse `
 | | 처리 |
 |---|---|
 | `.gitattributes` | 신규 추가 — **첫 커밋에 포함시킴** |
-| `Assets/Packages/` + `.meta` | 삭제 (NuGetForUnity를 걷어낸 빈 폴더) |
+| `Assets/Packages/` + `.meta` | `.gitignore`에 추가 (아래 참고) |
 | 루트 `README.md` | 패키지 설명·설치 URL 작성 |
 | 패키지 `README.md` | 설치 URL 절 추가 |
 
@@ -90,8 +90,16 @@ Copy-Item -Recurse `
 `Builds/`(APK 129MB) 제외, `zxing.dll`·`.meta`·`build.gradle`·씬·`ProjectSettings/`는 추적.
 **손댈 필요 없습니다.**
 
+> **`Assets/Packages/`는 지워도 되살아납니다.** NuGetForUnity가 아직 UPM 패키지로 설치돼
+> 있어서(`Packages/manifest.json`) 프로젝트를 열 때마다 그 빈 폴더를 다시 만듭니다. 한 번
+> 지웠다가 그대로 돌아온 걸 확인하고, 추적하지 않도록 `.gitignore`에 넣었습니다.
+>
 > `Assets/packages.config`는 빈 `<packages></packages>`인 채로 **남겨뒀습니다.**
 > NuGetForUnity가 DLL을 복원하지 못하게 막는 장치입니다 — 지우지 마세요.
+>
+> **정리하고 싶다면 `manifest.json`에서 NuGetForUnity를 빼면 됩니다.** `packages.config`가
+> 비어 있어 이 패키지로 설치된 건 하나도 없고, `zxing.dll`은 패키지에 동봉돼 있습니다.
+> 빼면 빈 폴더도 `packages.config`·`NuGet.config` 방어막도 함께 필요 없어집니다.
 
 ### 설치 URL
 
@@ -103,65 +111,72 @@ https://github.com/Seok-Min-Lee/barcode-scanner.git?path=/Packages/com.bameoki.b
 
 ---
 
-## 3. 남은 실기기 검증
+## 3. 실기기 검증 — 완료 (08-16)
+
+**9개 항목 전부 판정됐습니다.** 전 세션 통틀어 예외 0건입니다.
+
+| | 항목 | 결과 |
+|---|---|---|
+| c1 | 권한 거부 | 통과 (`F1` 수정 후) |
+| c2 | 권한 영구 거부 | 통과 |
+| c3 | 권한 최초 허용 | 통과 |
+| c4 | pause/resume | 통과 (08-15) |
+| c5 | 복귀 직후 첫 인식 | 통과 |
+| c6 | 메모리 | **기준 미달** — 3배 개선했으나 "0에 수렴"은 도달 불가 |
+| c7 | 회전 | 비율 통과 / 가이드는 `F2`로 수정 |
+| c8 | UPC_E 오인식 | 통과 (08-15) |
+| c9 | 중복 억제 | 통과 (08-15) |
+| D2 | 재무장 | 통과 |
+
+검증 중 결함 3건이 나와 모두 고쳤습니다. 자세한 원인과 수치는 `Docs/BarcodeScanner.md`의
+`F1`–`F3`에 있습니다.
+
+| | 내용 |
+|---|---|
+| `F1` | 텍스처 없을 때 프리뷰가 흰 판을 그려 안내 문구를 덮음 |
+| `F2` | 스캔 가이드가 Canvas 기준이라 레터박스 축에서 37.5% 과대 표시 |
+| `F3` | `AutoRotate`가 스캔당 할당을 3배로 불림 (1.2MB → 415KB) |
+
+`c6`만 기준을 못 채웠는데, **기준 자체가 도달 불가능한 값을 요구**하고 있었습니다. 남은
+415 KB는 ZXing 내부라 포크 없이는 제거할 수 없습니다. 문서의 "스캔당 0바이트" 주장도 함께
+정정했습니다 — 그건 패키지 버퍼에만 해당하는 이야기였습니다.
+
+### 다시 검증할 일이 생기면
 
 **기기:** `samsung SM-F711N` (시리얼 `R3CR80BFQ2N`)
 **adb:** PATH에 없음 →
 `C:\Program Files\6000.3.13f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe`
 
-| | 항목 | 어떻게 해야 판정되는가 |
-|---|---|---|
-| c1 | 권한 거부 | 첫 실행에서 "거부" → 앱이 멈추지 않고 안내 메시지가 뜨는지 |
-| c2 | 권한 영구 거부 | "다시 묻지 않음"에서도 동일하게 빠져나오는지 |
-| c3 | 권한 최초 허용 | 허용 직후 바로 프리뷰가 나오는지 (E2 회귀) |
-| c5 | 복귀 직후 첫 인식 | **인식 직후 3초 안에** 홈 → 복귀 → 같은 코드. 간격이 벌어지면 쿨다운과 무관해져 판정 불가 |
-| c6 | 메모리 | Profiler에서 스캔 중 GC Alloc이 0에 수렴하는지 — logcat에 안 실리므로 스크린샷 필요 |
-| c7 | 회전 | 세로/가로 전환 시 프리뷰 비율과 크롭 영역 (E6 수정의 핵심) |
-| D2 | 재무장 | 바코드를 **1.5초 이상 가렸다가** 다시 대면 쿨다운이 남아 있어도 즉시 잡히는지 |
-
-> **`c1`–`c3`은 이제 바로 검증할 수 있습니다.** `applicationIdentifier`가
-> `com.BameokiLab.BarcodeScanner`로 바뀌어 기기에 **새 앱으로 설치**되므로 권한이 초기
-> 상태입니다. 앱 데이터를 지울 필요가 없습니다. 옛 앱은 위 [1장]의 `adb uninstall`로 지우세요.
-
-### 빌드
-
 ```
 Tools > Barcode Scanner > 검증용 APK 빌드
 ```
 
-`Assets/Editor/BuildAndroid.cs`가 `Builds/yyMMdd_HHmm.apk`로 굽습니다.
-**Development + Autoconnect Profiler**로 고정돼 있습니다 — `c6`이 Profiler 없이는 확인
-불가이기 때문입니다. CLI로도 됩니다:
+`Assets/Editor/BuildAndroid.cs`가 `Builds/yyMMdd_HHmm.apk`로 굽습니다. Development +
+Autoconnect Profiler 고정입니다. **에디터가 프로젝트를 열고 있으면 배치 빌드는 락 때문에
+실패합니다.**
 
-```
-Unity.exe -batchmode -nographics -projectPath <프로젝트> -buildTarget Android \
-          -executeMethod BuildAndroid.Development -logFile <로그>
-```
+이번에 시간을 많이 잡아먹은 함정들:
 
-> **에디터가 프로젝트를 열고 있으면 배치 빌드는 락 때문에 실패합니다.** 에디터를 닫거나
-> 위 메뉴로 빌드하세요.
-
-> **이름 변경 후 빌드는 통과를 확인했습니다(08-16).** `productName`·`companyName`·
-> `applicationIdentifier` 변경이 빌드를 깨지 않습니다.
-
-> **그래도 검증 전에 새로 빌드해서 설치해야 합니다.** 기기에 깔린 건 여전히 08-14
-> 빌드이고, 08-16에 `startOnEnable`이 추가된 데다 앱 ID까지 바뀌었습니다.
-> `Builds/`의 최신 APK는 `260813_1818.apk`입니다.
-
-### logcat
-
-```
-adb logcat -d -v time -s Unity:V CRASH:V AndroidRuntime:E > logcat.txt
-```
-
-> `grep -i 'UPC'`는 `SetupCoroutine`에 걸려 오탐이 12건 나옵니다. `c8`(UPC_E 오인식 0건)을
-> 볼 때 주의하세요.
+- **기기 시계가 호스트보다 3.6초 뒤였습니다.** `logcat -v time`과 호스트 `date`를 직접
+  비교하면 인과가 뒤집혀 보입니다. **비교는 로그 안에서만 하세요**
+- **`screencap`에 디스플레이 지정이 필요합니다** — 접이식이라 안 하면 PNG 앞에 경고문이 붙어
+  파일이 깨집니다. `adb exec-out screencap -p -d 4630947232161729154`
+- **회전은 폰을 세워야 걸립니다.** 책 위에 수평으로 든 자세면 가속도계가 방향을 못 정합니다.
+  `settings put system user_rotation`은 Unity가 `AutoRotation`이면 무시됩니다
+- **쿨다운 판정은 `duplicateSuppressSeconds`를 30으로 올려서 하세요.** 기본 3초로는
+  「미스 ≥ 1.5초」와 「재인식 < 3초」를 손으로 동시에 맞출 수 없습니다(4회 시도 전부 판정 불가).
+  **끝나면 3으로 되돌릴 것**
+- **Profiler는 스캔이 도는 프레임을 골라야 합니다.** 21프레임에 1번뿐이라, 엉뚱한 프레임은
+  `GC Alloc 0 B`로 나와 통과처럼 보입니다. `ScanLoop` 항목이 보이는지 확인하세요
+- 권한 상태는 `adb shell pm clear com.BameokiLab.BarcodeScanner`로 초기화
 
 ---
 
-## 4. 남은 개발 작업
+## 4. 남은 작업 — 앱 배선
 
-### 4-1. 앱 배선 (문서 2순위)
+**이제 이것 하나만 남았습니다.**
+
+### 4-1. `AladinBookSearch` 배선
 
 `AladinBookSearch`가 **씬에 아예 없습니다**(스크립트 GUID로 씬 전체를 검색해도 안 나옴).
 `BarcodeFilter.On Matched`도 비어 있습니다. ISBN → 알라딘 조회까지 이으려면 컴포넌트를
@@ -176,9 +191,12 @@ adb logcat -d -v time -s Unity:V CRASH:V AndroidRuntime:E > logcat.txt
 
 ### 4-3. 씬 작업 시 주의
 
-Unity 에디터가 열려 있는 상태에서 `SampleScene.unity`를 외부에서 편집하면 에디터가 저장할 때
-덮어씁니다. 씬을 건드리는 작업(4-1, 4-2)은 **에디터에서 직접 하거나, 에디터를 닫고** 하세요.
-`ProjectSettings.asset`도 마찬가지입니다.
+Unity 에디터가 열려 있는 상태에서 `SampleScene.unity`나 `ProjectSettings.asset`을 외부에서
+편집하면 에디터가 저장할 때 덮어씁니다. 씬을 건드리는 작업은 **에디터에서 직접 하거나,
+에디터를 닫고** 하세요.
+
+> **`ScanRegionGuide`는 `CameraPreview`의 자식이어야 합니다**(`F2`). Canvas 바로 아래로
+> 옮기면 가이드가 실제 스캔 영역과 어긋납니다.
 
 ---
 

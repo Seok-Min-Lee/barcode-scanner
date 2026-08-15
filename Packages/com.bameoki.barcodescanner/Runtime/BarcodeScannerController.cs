@@ -69,6 +69,10 @@ namespace Bameoki.BarcodeScanner
         // 연속 미스가 시작된 시각. 음수면 미스 구간이 아니라는 뜻.
         private float missStreakStartTime = -1f;
 
+        // 가이드를 마지막으로 배치할 때 쓴 videoRotationAngle. 화면을 돌리면 이 값이 바뀌므로
+        // 그때만 다시 계산한다. int.MinValue는 "아직 배치한 적 없음".
+        private int lastGuideRotation = int.MinValue;
+
         // 매 스캔마다 새로 할당하면 1920x1080 기준 스캔당 수 MB가 GC로 흘러간다.
         // 해상도나 스캔 영역이 바뀔 때만 재할당하도록 버퍼를 들고 있는다.
         private Color32[] frameBuffer;
@@ -107,9 +111,16 @@ namespace Bameoki.BarcodeScanner
 
             // 설치된 ZXing.Net 0.16.11 (lib/netstandard2.1)에는 Unity 전용 BarcodeReader(Color32[] 오버로드)가 없다.
             // 대신 BarcodeReaderGeneric + byte[](RGBA32) Decode 오버로드를 사용한다.
+            // AutoRotate는 실패할 때마다 비트맵을 90도 돌려 다시 시도한다. 회전본마다 휘도 배열과
+            // BitMatrix가 새로 생겨 스캔당 할당이 몇 배로 뛴다(실기기 Profiler에서 스캔당 1.2MB /
+            // 4806회, ScanLoop self 25ms). 그런데 크롭은 가로로 납작한 띠(기본 0.85 x 0.15)라
+            // 세로로 선 바코드는 애초에 영역 안에 들어오지 못한다. 값을 치를 이유가 없어 끈다.
+            //
+            // TryHarder는 유지한다. 흐릿하거나 대비가 낮은 바코드의 인식률을 실제로 끌어올리고,
+            // 08-15 실기기 검증(c8/c9)이 이 설정으로 통과했다.
             barcodeReader = new BarcodeReaderGeneric
             {
-                AutoRotate = true,
+                AutoRotate = false,
                 Options = new DecodingOptions
                 {
                     TryHarder = true,
@@ -184,6 +195,16 @@ namespace Bameoki.BarcodeScanner
             // 카메라를 다시 열었을 때 직전 코드의 쿨다운이 남아 첫 인식이 씹히지 않도록 초기화.
             ResetSuppression();
 
+            // 카메라가 없으면 스캔 영역이라는 것도 없다. 프리뷰가 꺼진 자리에 가이드만 남으면
+            // 권한 거부 화면에 뜻 없는 초록 박스가 떠 있게 된다.
+            if (scanRegionGuide != null)
+            {
+                scanRegionGuide.gameObject.SetActive(texture != null);
+            }
+
+            // 새 텍스처의 회전으로 다시 배치되도록 강제한다.
+            lastGuideRotation = int.MinValue;
+
             if (texture == null)
             {
                 return;
@@ -210,6 +231,14 @@ namespace Bameoki.BarcodeScanner
         }
 
         /// <summary>scanRegionWidth/Height 비율대로 가이드 박스를 화면 중앙에 배치한다.</summary>
+        /// <summary>
+        /// 가이드를 실제 크롭 영역 위에 겹친다.
+        ///
+        /// 가이드는 프리뷰 RawImage의 자식이어야 한다. 크롭은 카메라 텍스처를 기준으로 잡히는데
+        /// (<see cref="CropToRgbaBuffer"/>), 프리뷰 rect가 곧 텍스처 공간이고 회전도 거기 걸려 있어
+        /// 자식으로 두면 둘이 저절로 맞는다. Canvas에 걸면 레터박스만큼 어긋난다 — 화면이 2640x1080이고
+        /// 프리뷰가 1920x1080이면 가이드가 실제보다 37.5% 넓게 그려진다.
+        /// </summary>
         private void ApplyScanRegionGuide()
         {
             if (scanRegionGuide == null)
@@ -217,8 +246,13 @@ namespace Bameoki.BarcodeScanner
                 return;
             }
 
-            float halfWidth = scanRegionWidth / 2f;
-            float halfHeight = scanRegionHeight / 2f;
+            // 크롭과 같은 교환 규칙을 써야 한다. 어긋나면 가이드가 실제와 90도 틀어진다.
+            int rotation = texture != null ? texture.videoRotationAngle : 0;
+            bool isSideways = rotation == 90 || rotation == 270;
+            lastGuideRotation = rotation;
+
+            float halfWidth = (isSideways ? scanRegionHeight : scanRegionWidth) / 2f;
+            float halfHeight = (isSideways ? scanRegionWidth : scanRegionHeight) / 2f;
             scanRegionGuide.anchorMin = new Vector2(0.5f - halfWidth, 0.5f - halfHeight);
             scanRegionGuide.anchorMax = new Vector2(0.5f + halfWidth, 0.5f + halfHeight);
             scanRegionGuide.offsetMin = Vector2.zero;
@@ -237,6 +271,13 @@ namespace Bameoki.BarcodeScanner
 
             while (IsScanning && texture != null)
             {
+                // 화면을 돌리면 크롭의 가로/세로가 교환되므로 가이드도 따라가야 한다.
+                // 회전이 바뀔 때만 도는 경로라 정상 상태에서는 비교 한 번이 전부다.
+                if (texture.videoRotationAngle != lastGuideRotation)
+                {
+                    ApplyScanRegionGuide();
+                }
+
                 if (texture.didUpdateThisFrame)
                 {
                     TryDecodeCurrentFrame();

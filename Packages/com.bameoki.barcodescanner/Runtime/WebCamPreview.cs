@@ -110,6 +110,11 @@ namespace Bameoki.BarcodeScanner
 
             cameraPreview.texture = newTexture;
 
+            // RawImage는 텍스처가 없으면 color 그대로 단색 사각형을 그린다(기본값이 흰색).
+            // 권한 거부처럼 카메라가 끝내 열리지 않는 경로에서는 그 흰 판이 화면을 덮어,
+            // 위에 얹은 안내 문구가 흰 글자면 통째로 사라진다. 그릴 게 없으면 아예 끈다.
+            cameraPreview.enabled = newTexture != null;
+
             if (newTexture == null)
             {
                 return;

@@ -104,3 +104,9 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# NuGetForUnity가 프로젝트를 열 때마다 다시 만드는 빈 폴더.
+# zxing.dll은 패키지에 동봉돼 있어 여기로 복원되는 건 없다(packages.config가 비어 있음).
+# 지워도 되살아나므로 추적하지 않는다 — clone한 쪽에서도 Unity가 알아서 만든다.
+/[Aa]ssets/Packages/
+/[Aa]ssets/Packages.meta

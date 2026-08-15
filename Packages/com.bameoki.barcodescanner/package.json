@@ -2,7 +2,7 @@
   "name": "com.bameoki.barcodescanner",
   "version": "0.1.0",
   "displayName": "Barcode Scanner",
-  "description": "WebCamTexture로 카메라 프레임을 받아 ZXing.Net으로 1D 바코드를 디코딩하는 스캐너. 안드로이드 카메라 권한, 디바이스 검색 지연, 백그라운드 복귀, 스캔당 0바이트 할당 처리를 포함합니다.",
+  "description": "WebCamTexture로 카메라 프레임을 받아 ZXing.Net으로 1D 바코드를 디코딩하는 스캐너. 안드로이드 카메라 권한, 디바이스 검색 지연, 백그라운드 복귀 처리를 포함하고, 프레임 버퍼를 재사용해 자체 할당 없이 스캔합니다.",
   "unity": "6000.3",
   "author": {
     "name": "bameoki"

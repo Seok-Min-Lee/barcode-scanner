@@ -342,26 +342,16 @@
   .note.warn .lbl { color:var(--pending); }
 
   /* ---------- checklist ---------- */
-  .checks { list-style:none; padding:0; margin:0 0 20px; max-width:68ch; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
-  .checks li { margin:0; border-bottom:1px solid var(--rule); background:var(--surface); }
-  .checks li:last-child { border-bottom:none; }
-  .checks label {
     display:flex; gap:14px; align-items:flex-start;
     padding:14px 18px; cursor:pointer; font-size:14.5px;
   }
-  .checks input { margin:5px 0 0; accent-color:var(--accent); width:15px; height:15px; flex:none; cursor:pointer; }
-  .checks input:checked ~ .ct { color:var(--ink-3); text-decoration:line-through; text-decoration-color:var(--rule-strong); }
   .ct b { display:block; font-weight:700; margin-bottom:1px; }
   .ct s { display:block; font-size:13px; color:var(--ink-3); text-decoration:none; }
-  .checks input:checked ~ .ct s { color:var(--ink-3); }
-  .checks label:focus-within { background:var(--surface-2); }
-  .reset {
     font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
     font-size:11px; letter-spacing:.09em; text-transform:uppercase;
     background:none; border:1px solid var(--rule-strong); color:var(--ink-3);
     padding:6px 12px; border-radius:2px; cursor:pointer;
   }
-  .reset:hover, .reset:focus-visible { color:var(--accent); border-color:var(--accent); }
 
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
@@ -383,35 +373,35 @@
   <header class="masthead">
     <p class="eyebrow">com.bameoki.barcodescanner 0.1.0 · Unity 6000.3.13f1 · ZXing.Net 0.16.11</p>
     <h1>BarcodeScanner 정리 노트</h1>
-    <p class="dek">실기기에서 문제가 되던 라이프사이클·권한·메모리 버그를 수정하고, 이 컴포넌트를 재사용 가능한 UPM 패키지로 분리했습니다. 마지막으로 남아 있던 중복 억제 결함 2건까지 정리해, 이제 알려진 결함은 없습니다. 08-15 실기기 1차 검증에서 핵심 결함이던 중복 억제를 포함해 3건이 통과했고, 6건이 남았습니다.</p>
+    <p class="dek">실기기에서 문제가 되던 라이프사이클·권한·메모리 버그를 수정하고, 이 컴포넌트를 재사용 가능한 UPM 패키지로 분리했습니다. 08-16 실기기 2차 검증으로 9개 항목이 전부 판정됐고, 그 과정에서 결함 3건이 새로 나와 모두 고쳤습니다.</p>
     <div class="meta">
       <div><b>패키지</b><span class="mono">Packages/com.bameoki.barcodescanner</span></div>
       <div><b>네임스페이스</b><span class="mono">Bameoki.BarcodeScanner</span></div>
-      <div><b>최종 갱신</b><span>2026-08-16 · 패키지 마감 3건</span></div>
-      <div><b>마지막 코드 변경</b><span>2026-08-14</span></div>
+      <div><b>최종 갱신</b><span>2026-08-16 · 실기기 2차 검증</span></div>
+      <div><b>마지막 코드 변경</b><span>2026-08-16</span></div>
     </div>
   </header>
 
   <div class="board">
     <div class="stat is-done">
-      <span class="stat-n">10</span>
+      <span class="stat-n">13</span>
       <span class="stat-l">수정 완료</span>
-      <span class="stat-s">컴파일 3조합 · 빌드 통과</span>
+      <span class="stat-s">E1–E8 · D1·D2 · F1–F3</span>
     </div>
     <div class="stat is-done">
-      <span class="stat-n">3</span>
+      <span class="stat-n">8</span>
       <span class="stat-l">실기기 통과</span>
-      <span class="stat-s">c4 · c8 · c9 — 08-15</span>
+      <span class="stat-s">c1–c5 · c7 · c8 · c9 · D2</span>
     </div>
     <div class="stat is-pending">
-      <span class="stat-n">6</span>
-      <span class="stat-l">실기기 검증 대기</span>
-      <span class="stat-s">권한 3건 + c5 · c6 · c7</span>
+      <span class="stat-n">1</span>
+      <span class="stat-l">기준 미달</span>
+      <span class="stat-s">c6 — 3배 개선, 0은 도달 불가</span>
     </div>
     <div class="stat is-planned">
       <span class="stat-n">0</span>
       <span class="stat-l">알려진 결함</span>
-      <span class="stat-s">중복 억제 2건 해결됨</span>
+      <span class="stat-s">F1–F3 모두 수정됨</span>
     </div>
   </div>
 
@@ -522,7 +512,11 @@ while (!resolved &amp;&amp; !Permission.HasUserAuthorizedPermission(Permission.C
               <li><strong>크롭용 중간 버퍼를 제거.</strong> 원본 <code>Color32[]</code>를 한 번 pin하고 행 단위로 <code>rgbaBuffer</code>에 직접 <code>Marshal.Copy</code> → 전체 복사가 한 번 줄었음</li>
               <li><code>rgbaBuffer</code>도 재사용</li>
             </ul>
-            <p>정상 상태(해상도·스캔 영역 고정)에서 <strong>스캔당 할당 0바이트</strong>입니다.</p>
+            <p>정상 상태(해상도·스캔 영역 고정)에서 <strong>이 세 배열의 할당은 0바이트</strong>입니다. 08-16 실기기 Profiler에서 <code>WebCamTexture.GetPixels32</code>가 <code>0 B</code>로 확인됐습니다.</p>
+            <div class="note warn">
+              <span class="lbl">범위 주의 — 여기까지가 E3가 보장하는 전부입니다</span>
+              <p>이 문서는 오랫동안 이걸 "스캔당 할당 0바이트"라고 범위 없이 적어두었는데, 과한 주장이었습니다. E3는 <strong>패키지가 직접 만드는 버퍼</strong>만 다뤘고 ZXing 내부 할당은 다룬 적도 측정한 적도 없습니다. 실제로는 <code>Decode</code> 안에서 스캔당 수백 KB가 나갑니다 — <code>F3</code> 참고.</p>
+            </div>
             <div class="note warn">
               <span class="lbl">주의</span>
               <p><code>rgbaBuffer</code>는 길이가 정확히 다를 때만 재할당합니다. ZXing의 <code>RGBLuminanceSource</code>가 <code>width*height*4</code>보다 <strong>긴</strong> 버퍼의 뒷부분을 무시해 준다는 보장이 없어서, "더 크면 그냥 재사용" 최적화는 일부러 하지 않았습니다. 해상도나 스캔 영역이 바뀔 때만 재할당되므로 실질 비용은 없습니다.</p>
@@ -707,7 +701,7 @@ if (known &amp;&amp; now - firedAt &lt; duplicateSuppressSeconds)
             </ul>
             <div class="note">
               <span class="lbl">할당</span>
-              <p>제거 대상 키는 재사용 <code>List&lt;string&gt;</code>에 모읍니다 — <code>Dictionary</code>는 순회 도중 제거가 안 되기 때문입니다. <code>Dictionary</code>와 <code>List</code> 모두 <code>foreach</code>가 struct 열거자로 바인딩되어 박싱이 없고, 애초에 32개를 넘겨야 도는 경로라 <span class="mono">E3</span>의 "스캔당 0바이트"는 그대로입니다.</p>
+              <p>제거 대상 키는 재사용 <code>List&lt;string&gt;</code>에 모읍니다 — <code>Dictionary</code>는 순회 도중 제거가 안 되기 때문입니다. <code>Dictionary</code>와 <code>List</code> 모두 <code>foreach</code>가 struct 열거자로 바인딩되어 박싱이 없고, 애초에 32개를 넘겨야 도는 경로라 <span class="mono">E3</span>가 보장하는 <strong>패키지 버퍼 0바이트</strong>는 그대로입니다.</p>
             </div>
           </div>
         </div>
@@ -755,6 +749,118 @@ if (Time.time - missStreakStartTime &gt;= missSecondsToRearm)
       <div class="note warn">
         <span class="lbl">Coroutine 핸들 함정</span>
         <p>에디터처럼 디바이스가 즉시 잡히는 환경에서는 초기화 코루틴이 첫 <code>yield</code> 없이 동기 완료됩니다. 그러면 코루틴 안에서 핸들을 <code>null</code>로 비운 직후 <code>StartCoroutine()</code>의 반환값이 그 필드를 다시 덮어써서, 끝난 코루틴의 핸들이 남아 "아직 초기화 중"으로 오판하게 됩니다. 플래그 방식은 <code>StartCoroutine()</code> 호출 <strong>전에</strong> 세우므로 이 순서 문제가 없습니다.</p>
+      </div>
+
+      <h3>실기기 2차 검증에서 나온 것 (08-16)</h3>
+      <p><code>F1</code>–<code>F3</code>은 08-16 실기기 검증 중에 발견했습니다. 셋 다 <strong>검증 항목이 정확히 겨냥하던 지점에서</strong> 나왔습니다 — <span class="mono">c1</span>이 <code>F1</code>, <span class="mono">c7</span>이 <code>F2</code>, <span class="mono">c6</span>이 <code>F3</code>입니다.</p>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">F1</span>
+          <p class="fix-title">텍스처가 없을 때 프리뷰가 흰 판을 그려 안내 문구를 덮음</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>카메라 권한을 거부하면 화면 전체가 흰색이 되고, 안내 문구가 보이지 않습니다. logcat에는 문구가 정상적으로 찍힙니다.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd">
+            <p><code>RawImage</code>는 텍스처가 <code>null</code>이면 <code>color</code>(기본 흰색) 그대로 단색 사각형을 그립니다. <code>WebCamPreview</code>가 텍스처를 <code>null</code>로 넣고 rect는 그대로 두어, 화면을 덮는 흰 판이 됐습니다. 그 위에 얹힌 안내 문구가 마침 흰 글자라 통째로 사라졌습니다.</p>
+            <p><strong>하필 오류 경로에서만 터집니다.</strong> 카메라가 정상일 땐 영상이 깔려서 흰 글자가 읽히고, 텍스처가 없는 상황은 권한 거부·카메라 없음처럼 안내가 가장 필요한 때뿐입니다.</p>
+          </div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p>그릴 게 없으면 <code>RawImage</code>를 끕니다.</p>
+<pre><code>cameraPreview.enabled = newTexture != null;</code></pre>
+            <p>같은 이유로 스캔 영역 가이드도 카메라가 없는 동안에는 숨깁니다. 카메라가 없으면 스캔 영역이라는 것도 없는데, 권한 거부 화면에 초록 박스만 떠 있는 건 뜻이 없습니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">F2</span>
+          <p class="fix-title">스캔 영역 가이드가 실제 크롭과 다른 기준을 씀</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>가로로 돌리면 가이드가 카메라 영상 밖으로 튀어나와 배경 위까지 덮습니다.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd">
+            <p>둘이 서로 다른 공간을 기준으로 잡고 있었습니다.</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th></th><th>기준</th></tr></thead>
+                <tbody>
+                  <tr><td>실제 크롭 <code>CropToRgbaBuffer</code></td><td><strong>카메라 텍스처</strong>, 회전 시 가로/세로 분수 교환</td></tr>
+                  <tr><td>가이드 <code>ApplyScanRegionGuide</code></td><td><strong>Canvas(화면 전체)</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>프리뷰는 비율을 지키느라 레터박스가 생기므로 화면보다 작습니다. 그 차이만큼 가이드가 실제보다 크게 그려졌습니다. 게다가 <code>ApplyScanRegionGuide</code>는 <code>Awake</code>에서 한 번만 불려서 화면을 돌려도 다시 계산되지 않았습니다.</p>
+            <p>실측(08-16, 화면 1080×2640, 텍스처 1280×720):</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th></th><th>실제 스캔 영역</th><th>가이드(수정 전)</th><th>가이드(수정 후)</th></tr></thead>
+                <tbody>
+                  <tr><td>세로 — 폭</td><td>918px</td><td>918px</td><td>916px</td></tr>
+                  <tr><td>세로 — 높이</td><td>288px</td><td><strong>396px</strong></td><td><strong>286px</strong></td></tr>
+                  <tr><td>가로 — 폭</td><td>1632px</td><td><strong>2244px</strong></td><td>—</td></tr>
+                  <tr><td>가로 — 높이</td><td>162px</td><td>162px</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>레터박스가 걸린 축에서 항상 <code>2640/1920 = 1.375</code>배였습니다. 세로에서는 위아래로만 번져서 눈에 덜 띄었고, 가로에서 화면 밖까지 나가며 드러났습니다.</p>
+          </div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p>가이드를 프리뷰 RawImage의 자식으로 옮기고, 크롭과 같은 회전 교환 규칙을 씁니다. 프리뷰 rect가 곧 텍스처 공간이고 회전도 거기 걸려 있어서, 자식이 되면 둘이 저절로 맞습니다. <code>videoRotationAngle</code>이 바뀔 때만 다시 배치합니다.</p>
+          </div>
+        </div>
+        <div class="note">
+          <span class="lbl">스캔은 원래 정상이었습니다</span>
+          <p>크롭은 텍스처에서 독립적으로 계산되므로 인식 동작에는 영향이 없었습니다. 실제로 스캔하지 않는 영역을 스캔한다고 <strong>표시</strong>하던 결함입니다.</p>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">F3</span>
+          <p class="fix-title"><code>AutoRotate</code>가 스캔당 할당을 3배로 불림</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>스캔 프레임마다 GC 스파이크. <span class="mono">c6</span>(메모리)의 판정 대상입니다.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd">
+            <p><code>BarcodeReaderGeneric.AutoRotate = true</code>는 디코딩에 실패하면 비트맵을 돌려 다시 시도합니다. 회전본마다 휘도 배열과 <code>BitMatrix</code>가 새로 생깁니다.</p>
+            <p>실기기 Profiler 실측(스캔 프레임 1개):</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th></th><th><code>AutoRotate = true</code></th><th><code>false</code></th><th></th></tr></thead>
+                <tbody>
+                  <tr><td><code>ScanLoop</code> GC Alloc</td><td>1.2 MB</td><td><strong>415 KB</strong></td><td>약 1/3</td></tr>
+                  <tr><td>할당 횟수</td><td>4806</td><td><strong>1614</strong></td><td>약 1/3</td></tr>
+                  <tr><td><code>ScanLoop</code> Total</td><td>32.21ms</td><td><strong>11.40ms</strong></td><td>−65%</td></tr>
+                  <tr><td><code>ScanLoop</code> Self</td><td>25.12ms</td><td><strong>6.67ms</strong></td><td>−73%</td></tr>
+                  <tr><td><code>GC.Collect</code></td><td>2.11ms</td><td>없음</td><td></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p><code>4806 ÷ 1614 = 2.98</code>, <code>1.2MB ÷ 415KB = 2.96</code> — <strong>정확히 3배</strong>입니다. 원본과 회전본 2개, 총 3번 디코딩하고 있었다는 뜻입니다.</p>
+          </div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p><code>AutoRotate = false</code>. 스캔 영역이 가로로 납작한 띠(기본 <code>0.85 × 0.15</code>)라 <strong>세로로 선 바코드는 애초에 영역 안에 들어오지 못합니다.</strong> 값을 치를 이유가 없습니다.</p>
+            <p><code>TryHarder</code>는 유지했습니다. 흐릿하거나 대비가 낮은 바코드의 인식률을 실제로 끌어올리고, <span class="mono">c8</span>·<span class="mono">c9</span>가 이 설정으로 통과했습니다. 껐을 때의 인식률 회귀 위험이 얻는 것보다 큽니다.</p>
+          </div>
+        </div>
+        <div class="note warn">
+          <span class="lbl">남은 415 KB는 ZXing 내부입니다</span>
+          <p><code>RGBLuminanceSource</code>가 매번 만드는 휘도 배열이 약 115 KB, <code>HybridBinarizer</code>의 <code>BitMatrix</code>와 내부 배열이 약 300 KB입니다. 앞의 것은 버퍼를 재사용하는 <code>LuminanceSource</code>를 직접 구현하면 없앨 수 있지만, 뒤의 것은 ZXing을 포크해야 합니다. <strong>즉 <span class="mono">c6</span>의 "0에 수렴"은 이 디코더로는 도달 불가능한 기준이었고, 그렇게 적힌 것 자체가 E3의 과한 주장에서 파생된 것입니다.</strong></p>
+        </div>
       </div>
     </section>
 
@@ -925,27 +1031,47 @@ $CSC @refs.rsp -define:UNITY_ANDROID            -out:android.dll -nowarn:0649</c
       <h4>해상도 — 의도대로</h4>
       <p>후보 목록에서 <code>Camera2: FrameSize 1280 x 720 [0.0]</code>, 점수 0(정확히 일치)으로 선택됐습니다. 씬의 <code>requestedWidth/Height</code> 값이 그대로 반영됩니다.</p>
 
-      <h3>미검증 — 실기기 (6건)</h3>
-      <div class="note warn">
-        <span class="lbl">권한 3건은 상태 초기화가 필요합니다</span>
-        <p>현재 기기는 <code>CAMERA granted=true</code>(USER_SET)라 다이얼로그가 뜨지 않습니다. 앱 데이터를 지워야 <span class="mono">c1</span>–<span class="mono">c3</span>을 볼 수 있습니다. 통과한 <span class="mono">c4</span>·<span class="mono">c8</span>·<span class="mono">c9</span>는 위 결과로 옮겨 이 목록에서 뺐습니다.</p>
+      <h3>통과 — 실기기 2차 (2026-08-16)</h3>
+      <p><strong>9개 항목 전부 판정됐습니다.</strong> 전 세션 통틀어 예외 0건입니다. 권한 3건은 <code>applicationIdentifier</code>가 <code>com.BameokiLab.BarcodeScanner</code>로 바뀌어 새 앱으로 깔린 덕에 초기 상태에서 볼 수 있었고, 이후에는 <code>adb shell pm clear</code>로 매번 되돌렸습니다.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th></th><th>항목</th><th>결과</th><th>근거</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">c1</td><td>권한 거부</td><td><strong>통과</strong></td><td><code>F1</code> 수정 후. 앱 생존, 안내 문구 화면 표시 확인</td></tr>
+            <tr><td class="mono">c2</td><td>권한 영구 거부</td><td><strong>통과</strong></td><td><code>USER_FIXED</code> 상태에서 다이얼로그 없이 <strong>383ms</strong>만에 안내로 빠져나옴</td></tr>
+            <tr><td class="mono">c3</td><td>권한 최초 허용</td><td><strong>통과</strong></td><td>허용 직후 프리뷰 표시, <code>FrameSize 1280 x 720</code> 선택</td></tr>
+            <tr><td class="mono">c5</td><td>복귀 직후 첫 인식</td><td><strong>통과</strong></td><td>아래 표</td></tr>
+            <tr><td class="mono">c6</td><td>메모리</td><td><strong>기준 미달</strong></td><td>1.2 MB → 415 KB(3배 개선). "0에 수렴"은 도달 불가 — <code>F3</code></td></tr>
+            <tr><td class="mono">c7</td><td>회전</td><td><strong>비율 통과 / 가이드 결함</strong></td><td>프리뷰 1920px = 1080×16/9 정확. 가이드는 <code>F2</code>로 수정</td></tr>
+            <tr><td class="mono">D2</td><td>재무장</td><td><strong>통과</strong></td><td>아래 표</td></tr>
+          </tbody>
+        </table>
       </div>
-      <ul class="checks" id="checks">
-        <li><label><input type="checkbox" data-k="c1"><span class="ct"><b>권한 거부</b><s>처음 실행에서 "거부" 선택 → 앱이 멈추지 않고 안내 메시지가 뜨는지</s></span></label></li>
-        <li><label><input type="checkbox" data-k="c2"><span class="ct"><b>권한 영구 거부</b><s>"다시 묻지 않음" 선택 시에도 동일하게 빠져나오는지</s></span></label></li>
-        <li><label><input type="checkbox" data-k="c3"><span class="ct"><b>권한 최초 허용</b><s>앱 데이터 삭제 후, 허용 직후 바로 프리뷰가 나오는지 — E2 회귀</s></span></label></li>
-        <li><label><input type="checkbox" data-k="c5"><span class="ct"><b>복귀 직후 첫 인식</b><s>08-15 세션에서는 복귀 후 첫 인식이 25초 전 코드라 쿨다운과 무관하게 통과 — 판정 불가. 인식 직후 3초 안에 홈 → 복귀 → 같은 코드를 대야 합니다. Time.time은 백그라운드 동안 정지하므로 대기 시간이 쿨다운에 쌓이지 않음</s></span></label></li>
-        <li><label><input type="checkbox" data-k="c6"><span class="ct"><b>메모리</b><s>Profiler에서 스캔 중 GC Alloc이 정상 상태 0에 수렴하는지 — logcat에 안 실리므로 스크린샷 필요</s></span></label></li>
-        <li><label><input type="checkbox" data-k="c7"><span class="ct"><b>회전</b><s>세로/가로 전환 시 프리뷰 비율과 크롭 영역이 맞는지 — E6 수정의 핵심 검증 대상. 08-15 세션은 1080x2640 고정이라 회전 이벤트가 없었음</s></span></label></li>
-        <li><label><input type="checkbox" data-k="d2"><span class="ct"><b>D2 재무장</b><s>바코드를 1.5초 이상 가렸다가 다시 대면 쿨다운이 남아 있어도 즉시 잡히는지. c9의 D1 쪽은 통과했지만, 같은 코드가 3초 미만으로 재발동한 사례가 없어 D2는 반증만 없는 상태</s></span></label></li>
-      </ul>
-      <button class="reset" id="reset" type="button">체크 초기화</button>
 
-      <p>해상도 항목은 08-15 로그에서 확인돼 위로 옮겼습니다 — 씬의 <code>1280 × 720</code>이 그대로 선택됩니다. 이 필드가 <code>WebCamSource</code>로 옮겨갈 때 씬에 있던 <code>1024 × 1024</code>가 한 번 기본값으로 돌아갔던 이력이 있으니, 씬을 손볼 때 같이 보면 됩니다.</p>
+      <p><strong><span class="mono">c5</span>와 <span class="mono">D2</span>는 쿨다운을 30초로 올려서 판정했습니다.</strong> 기본값 3초로는 「미스 ≥ 1.5초」와 「재인식 &lt; 3초」를 손 타이밍으로 동시에 만족시킬 수 없어 4회 시도 모두 판정 불가였습니다(최소 간격 3.301초). 30초로 올리면 창이 사라져 타이밍 정밀도가 필요 없어집니다.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>검증</th><th>관측</th><th>판정</th></tr></thead>
+          <tbody>
+            <tr><td><code>D2</code> 재무장</td><td>1차 → 2차 <strong>11.737초</strong></td><td>쿨다운 30초가 한참 남았는데 발행 → 재무장 발동</td></tr>
+            <tr><td><code>D2</code> 대조군</td><td>2차 → 3차 <strong>30.031초</strong></td><td>계속 대고 있어 미스 없음 → 쿨다운 자연 만료</td></tr>
+            <tr><td><code>c5</code> 복귀</td><td>인식 → 15.37초 뒤 카메라 재개 → <strong>1.08초 뒤 인식</strong></td><td>쿨다운 14.6초 남은 상태에서 발행 → 재개 시 <code>ResetSuppression()</code> 확인</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>D2</code>의 세 번째 간격이 대조군 역할을 합니다 — <strong>미스가 없으면 30초를 정확히 지키고(30.031), 미스가 1.5초를 넘기면 무시하고 즉시 발행(11.737)</strong>합니다. 검증이 끝난 뒤 <code>duplicateSuppressSeconds</code>는 <code>3</code>으로 되돌렸습니다.</p>
+
+      <div class="note warn">
+        <span class="lbl">기기 시계가 호스트보다 3.6초 뒤였습니다</span>
+        <p><code>adb logcat -v time</code>의 타임스탬프와 호스트 <code>date</code>를 직접 비교하면 인과가 뒤집혀 보입니다. 실제로 한 번 오판했습니다 — 복귀 명령이 안 먹은 줄 알았는데 보정하니 정상 동작이었습니다. <strong>비교는 로그 안에서만 하세요.</strong></p>
+      </div>
 
       <div class="note">
         <span class="lbl">환경 메모</span>
         <p><code>adb</code>는 PATH에 없습니다. <code>C:\Program Files\6000.3.13f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe</code>로 직접 실행하면 됩니다. 테스트 기기는 <span class="mono">samsung SM-F711N</span>.</p>
+        <p>접이식이라 <code>screencap</code>에 <strong>디스플레이 지정이 필요</strong>합니다 — 안 하면 PNG 앞에 경고문이 붙어 파일이 깨집니다. <code>adb exec-out screencap -p -d 4630947232161729154</code>(메인 화면).</p>
+        <p>회전 검증은 <strong>폰을 세워서</strong> 해야 합니다. 책 위에 수평으로 든 자세에서는 가속도계가 방향을 정하지 못해 회전 이벤트가 아예 안 옵니다. <code>settings put system user_rotation</code>은 Unity가 <code>AutoRotation</code>이면 액티비티가 센서 기반이라 무시됩니다.</p>
+        <p>Profiler는 <strong>스캔이 도는 프레임</strong>을 골라야 합니다. <code>scanInterval</code> 0.35초라 21프레임에 1번뿐이고, 엉뚱한 프레임은 <code>GC Alloc 0 B</code>로 나와 통과처럼 보입니다.</p>
       </div>
     </section>
 
@@ -955,10 +1081,10 @@ $CSC @refs.rsp -define:UNITY_ANDROID            -out:android.dll -nowarn:0649</c
 
       <div class="note">
         <span class="lbl">중복 억제 결함 — 해소</span>
-        <p>여기 1순위로 있던 <span class="mono">D1</span>·<span class="mono">D2</span>는 고쳐서 <a href="#fixes">Section 01</a>로 옮겼습니다. 실기기 확인도 08-15에 <span class="mono">c9</span>(D1)까지 통과했고, <a href="#verify">D2 재무장</a>만 남았습니다.</p>
+        <p>여기 1순위로 있던 <span class="mono">D1</span>·<span class="mono">D2</span>는 고쳐서 <a href="#fixes">Section 01</a>로 옮겼습니다. 실기기 확인도 <span class="mono">c9</span>(D1) 08-15, <span class="mono">D2</span> 재무장 08-16에 모두 통과했습니다.</p>
       </div>
 
-      <h3>1순위 · 패키지 마감 <span class="chip done" style="vertical-align:middle">3/4 완료</span></h3>
+      <h3>완료 · 패키지 마감 <span class="chip done" style="vertical-align:middle">완료</span></h3>
       <p>2026-08-16에 아래 3건을 처리했습니다.</p>
       <ul>
         <li><strong><code>CHANGELOG.md</code>, <code>LICENSE.md</code> 추가.</strong> 라이선스는 MIT입니다. 동봉한 ZXing.Net은 Apache-2.0이라 재배포에 문제가 없고, 고지는 <code>Third Party Notices.md</code>에 그대로 둡니다. MIT가 자기 코드에만 적용된다는 점을 <code>LICENSE.md</code> 하단에 적어뒀습니다</li>
@@ -968,7 +1094,7 @@ $CSC @refs.rsp -define:UNITY_ANDROID            -out:android.dll -nowarn:0649</c
 
       <div class="note">
         <span class="lbl">startOnEnable 기본값을 true로 둔 이유</span>
-        <p>패키지로만 보면 <code>false</code>가 옳지만, 지금 <code>SampleScene</code>에는 스캔 시작 버튼이 없어서 <code>false</code>로 두면 앱이 아무것도 하지 않게 되고 남은 실기기 검증(<span class="mono">c5</span>·<span class="mono">c7</span>·<span class="mono">D2</span>)도 막힙니다. 이 항목의 핵심은 하드코딩이던 동작을 인스펙터에 드러내는 것이고, 기본값은 한 글자로 뒤집힙니다. 앱에 시작 버튼을 붙이는 시점에 <code>false</code>로 바꾸는 게 맞습니다.</p>
+        <p>패키지로만 보면 <code>false</code>가 옳지만, 지금 <code>SampleScene</code>에는 스캔 시작 버튼이 없어서 <code>false</code>로 두면 앱이 아무것도 하지 않게 되고 실기기 검증도 막힙니다(실제로 08-16 검증 전체가 이 기본값에 기대어 돌았습니다). 이 항목의 핵심은 하드코딩이던 동작을 인스펙터에 드러내는 것이고, 기본값은 한 글자로 뒤집힙니다. 앱에 시작 버튼을 붙이는 시점에 <code>false</code>로 바꾸는 게 맞습니다.</p>
       </div>
 
       <div class="note">
@@ -976,17 +1102,16 @@ $CSC @refs.rsp -define:UNITY_ANDROID            -out:android.dll -nowarn:0649</c
         <p><code>startOnEnable</code>이 꺼져 있으면 <code>StartSource()</code>가 불릴 때까지 초기화 코루틴 자체를 시작하지 않습니다. 카메라만 안 열고 권한은 미리 물어보면, 스캔을 시작하지도 않았는데 다이얼로그가 뜨는 같은 종류의 놀라움이 남기 때문입니다. 초기화 전에 <code>StartSource()</code>가 불린 경우는 그 호출이 방아쇠가 되고, 준비가 끝나면 이어서 카메라를 엽니다.</p>
       </div>
 
-      <h4>남은 것 <span class="chip planned">남은 작업</span></h4>
-      <ul>
-        <li><strong>git 마무리</strong> — 저장소와 리모트(<code>Seok-Min-Lee/barcode-scanner</code>)는 만들어졌지만 프로젝트 파일이 아직 하나도 커밋되지 않았습니다. 첫 커밋 전에 <code>.gitattributes</code>를 넣어야 합니다 — <code>core.autocrlf = true</code>인데 Unity는 YAML과 <code>.meta</code>를 LF로 써서, 이대로 커밋하면 손대지 않은 파일에 diff가 계속 생깁니다. UPM URL은 패키지가 리포 루트가 아니라 <code>?path=/Packages/com.bameoki.barcodescanner</code> 형식입니다</li>
-      </ul>
+      <h4>git 마무리 <span class="chip done">완료</span></h4>
+      <p>2026-08-16에 프로젝트 전체를 <code>github.com/Seok-Min-Lee/barcode-scanner</code>에 올렸습니다. 첫 커밋에 <code>.gitattributes</code>를 함께 넣었습니다 — <code>core.autocrlf</code>가 켜진 환경이라 나중에 넣으면 전체 재정규화 커밋이 필요해집니다. 설치 URL은 패키지가 리포 루트가 아니라 <code>?path=</code>가 붙습니다.</p>
+<pre><code>https://github.com/Seok-Min-Lee/barcode-scanner.git?path=/Packages/com.bameoki.barcodescanner</code></pre>
 
       <div class="note">
         <span class="lbl">다음 세션으로 넘기는 문서</span>
-        <p>남은 작업 전체는 <code>Docs/HANDOFF.md</code>에 체크리스트로 정리돼 있습니다 — git 마무리 3건, 실기기 검증 7건, 앱 배선, 그리고 <strong>프로젝트명을 바꿀 때 따라오지 않는 것들</strong>(대화 메모리 폴더, Player Settings, 생성물). 이 노트는 왜 그렇게 되어 있는지를, 그쪽은 무엇을 해야 하는지를 다룹니다.</p>
+        <p><code>Docs/HANDOFF.md</code>에 체크리스트가 있습니다. 프로젝트명 변경·git 정리·실기기 검증이 모두 끝나 <strong>남은 것은 아래 앱 배선 하나뿐</strong>입니다. 이 노트는 왜 그렇게 되어 있는지를, 그쪽은 무엇을 해야 하는지를 다룹니다.</p>
       </div>
 
-      <h3>2순위 · 앱 배선 <span class="chip planned" style="vertical-align:middle">남은 작업</span></h3>
+      <h3>남은 것 · 앱 배선 <span class="chip planned" style="vertical-align:middle">남은 작업</span></h3>
       <p><code>AladinBookSearch</code>는 <strong><code>SampleScene</code>에 아예 붙어 있지 않고</strong>(스크립트 GUID로 씬 전체를 검색해도 안 나옵니다), <code>BarcodeFilter.On Matched</code>도 비어 있습니다. ISBN → 알라딘 조회까지 이으려면 컴포넌트를 씬에 올리고 <code>On Matched</code>에 연결해야 합니다.</p>
 
       <div class="note">
@@ -1035,28 +1160,5 @@ $CSC @refs.rsp -define:UNITY_ANDROID            -out:android.dll -nowarn:0649</c
 
 </div>
 
-<script>
-  (function () {
-    var box = document.getElementById('checks');
-    var KEY = 'bcs-checks-v2';
-    var state = {};
-    try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
-
-    var inputs = box.querySelectorAll('input[type="checkbox"]');
-    Array.prototype.forEach.call(inputs, function (el) {
-      if (state[el.dataset.k]) { el.checked = true; }
-      el.addEventListener('change', function () {
-        state[el.dataset.k] = el.checked;
-        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-      });
-    });
-
-    document.getElementById('reset').addEventListener('click', function () {
-      Array.prototype.forEach.call(inputs, function (el) { el.checked = false; });
-      state = {};
-      try { localStorage.removeItem(KEY); } catch (e) {}
-    });
-  })();
-</script>
 
 
