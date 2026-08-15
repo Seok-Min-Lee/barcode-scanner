@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  이 패키지가 앱 매니페스트에 "기여"하는 내용. 안드로이드 라이브러리 매니페스트로 병합되므로
+  액티비티나 application 속성은 절대 넣지 않는다 — 넣으면 이 패키지를 쓰는 앱의 진입점을 덮어쓴다.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+</manifest>

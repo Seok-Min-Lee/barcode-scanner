@@ -1,0 +1,1062 @@
+<title>BarcodeScanner 정리 노트</title>
+<style>
+  :root {
+    --ground:#F5F7F5; --surface:#FFFFFF; --surface-2:#ECF1EE;
+    --ink:#131C19; --ink-2:#41514B; --ink-3:#6E7F79;
+    --rule:#D7E0DB; --rule-strong:#B9C7C1;
+    --accent:#0F5B4C; --accent-soft:#E1EFE8;
+    --done:#146348; --done-bg:#E0F0E7;
+    --pending:#87540A; --pending-bg:#F7EAD3;
+    --planned:#2F4E7E; --planned-bg:#E3EAF5;
+    --code-bg:#EFF3F1; --code-ink:#1B2925;
+    --shadow:0 1px 2px rgba(19,28,25,.05), 0 8px 24px -12px rgba(19,28,25,.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#0D1311; --surface:#151D1A; --surface-2:#1C2723;
+      --ink:#E6ECE9; --ink-2:#AEBDB7; --ink-3:#7C8D87;
+      --rule:#28352F; --rule-strong:#3A4A44;
+      --accent:#5FD0AE; --accent-soft:#16302A;
+      --done:#5FD0AE; --done-bg:#14302A;
+      --pending:#E0AC5A; --pending-bg:#33280F;
+      --planned:#8DB1E5; --planned-bg:#19263E;
+      --code-bg:#101816; --code-ink:#D6E1DC;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#0D1311; --surface:#151D1A; --surface-2:#1C2723;
+    --ink:#E6ECE9; --ink-2:#AEBDB7; --ink-3:#7C8D87;
+    --rule:#28352F; --rule-strong:#3A4A44;
+    --accent:#5FD0AE; --accent-soft:#16302A;
+    --done:#5FD0AE; --done-bg:#14302A;
+    --pending:#E0AC5A; --pending-bg:#33280F;
+    --planned:#8DB1E5; --planned-bg:#19263E;
+    --code-bg:#101816; --code-ink:#D6E1DC;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+
+  * { box-sizing:border-box; }
+
+  body {
+    margin:0;
+    background:var(--ground);
+    color:var(--ink);
+    font-family:'Pretendard Variable','Pretendard',-apple-system,'Segoe UI Variable Text','Segoe UI','Malgun Gothic',system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.72;
+    -webkit-font-smoothing:antialiased;
+    word-break:keep-all;
+  }
+
+  .mono {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,'D2Coding',ui-monospace,monospace;
+  }
+
+  .shell {
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 24px 96px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:0 56px;
+  }
+  @media (min-width:1040px) {
+    .shell { grid-template-columns:216px minmax(0,1fr); }
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead {
+    grid-column:1/-1;
+    padding:72px 0 40px;
+    border-bottom:1px solid var(--rule);
+  }
+  .eyebrow {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 20px;
+  }
+  h1 {
+    font-size:clamp(34px,5.2vw,52px);
+    line-height:1.14;
+    letter-spacing:-.025em;
+    font-weight:800;
+    margin:0 0 18px;
+    text-wrap:balance;
+  }
+  .dek {
+    font-size:19px;
+    line-height:1.6;
+    color:var(--ink-2);
+    max-width:60ch;
+    margin:0 0 32px;
+  }
+  .meta {
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 32px;
+    font-size:12.5px;
+    color:var(--ink-3);
+  }
+  .meta b {
+    display:block;
+    font-weight:600;
+    font-size:10.5px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--ink-3);
+    opacity:.75;
+    margin-bottom:2px;
+  }
+  .meta span { color:var(--ink-2); }
+
+  /* ---------- status board ---------- */
+  .board {
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:14px;
+    margin:40px 0 8px;
+  }
+  .stat {
+    background:var(--surface);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    padding:20px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat::before {
+    content:"";
+    position:absolute;
+    inset:0 auto 0 0;
+    width:3px;
+    background:var(--bar);
+  }
+  .stat.is-done { --bar:var(--done); }
+  .stat.is-pending { --bar:var(--pending); }
+  .stat.is-planned { --bar:var(--planned); }
+  .stat-n {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:34px;
+    font-weight:600;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+    color:var(--bar);
+    display:block;
+    margin-bottom:10px;
+  }
+  .stat-l { font-size:14px; font-weight:600; display:block; }
+  .stat-s { font-size:12.5px; color:var(--ink-3); display:block; margin-top:3px; }
+
+  /* ---------- rail ---------- */
+  .rail { display:none; }
+  @media (min-width:1040px) {
+    .rail {
+      display:block;
+      grid-column:1;
+      position:sticky;
+      top:32px;
+      align-self:start;
+      padding-top:52px;
+      font-size:13px;
+    }
+  }
+  .rail-h {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-3); margin:0 0 12px;
+  }
+  .rail nav { display:flex; flex-direction:column; gap:2px; margin-bottom:32px; }
+  .rail a {
+    color:var(--ink-2);
+    text-decoration:none;
+    padding:5px 0 5px 12px;
+    border-left:2px solid var(--rule);
+    transition:border-color .15s, color .15s;
+  }
+  .rail a:hover, .rail a:focus-visible { color:var(--accent); border-left-color:var(--accent); }
+  .legend { display:flex; flex-direction:column; gap:8px; }
+  .legend div { display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--ink-2); }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+
+  /* ---------- main ---------- */
+  main { grid-column:1/-1; min-width:0; }
+  @media (min-width:1040px) { main { grid-column:2; } }
+
+  section { padding-top:64px; }
+  h2 {
+    font-size:13px;
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-weight:600;
+    letter-spacing:.15em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 8px;
+    padding-bottom:14px;
+    border-bottom:2px solid var(--accent);
+    display:inline-block;
+  }
+  .h2-sub {
+    font-size:27px;
+    font-weight:700;
+    letter-spacing:-.018em;
+    margin:14px 0 28px;
+    line-height:1.3;
+    text-wrap:balance;
+  }
+  h3 {
+    font-size:19px;
+    font-weight:700;
+    letter-spacing:-.012em;
+    margin:44px 0 14px;
+    line-height:1.4;
+  }
+  h4 {
+    font-size:15px;
+    font-weight:700;
+    margin:30px 0 10px;
+  }
+  p { margin:0 0 16px; max-width:68ch; }
+  main a { color:var(--accent); text-underline-offset:3px; }
+  strong { font-weight:700; }
+  ul { max-width:68ch; padding-left:20px; margin:0 0 16px; }
+  li { margin-bottom:7px; }
+  li::marker { color:var(--ink-3); }
+
+  code {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,'D2Coding',ui-monospace,monospace;
+    font-size:.875em;
+    background:var(--code-bg);
+    color:var(--code-ink);
+    padding:.14em .38em;
+    border-radius:2px;
+  }
+  pre {
+    background:var(--code-bg);
+    color:var(--code-ink);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    padding:18px 20px;
+    overflow-x:auto;
+    margin:0 0 20px;
+    font-size:13px;
+    line-height:1.68;
+  }
+  pre code { background:none; padding:0; font-size:inherit; }
+
+  /* ---------- fix cards ---------- */
+  .fix {
+    background:var(--surface);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    padding:24px 26px;
+    margin-bottom:16px;
+    box-shadow:var(--shadow);
+  }
+  .fix-head {
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:18px;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--rule);
+  }
+  .id {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.06em;
+    color:var(--ink-3);
+    flex:none;
+  }
+  .fix-title { font-size:17px; font-weight:700; letter-spacing:-.012em; flex:1 1 240px; margin:0; }
+  .chip {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    padding:4px 9px;
+    border-radius:2px;
+    flex:none;
+    white-space:nowrap;
+  }
+  .chip.done { background:var(--done-bg); color:var(--done); }
+  .chip.pending { background:var(--pending-bg); color:var(--pending); }
+  .chip.planned { background:var(--planned-bg); color:var(--planned); }
+  h4 .chip { vertical-align:middle; margin-left:8px; }
+
+  .dl { display:grid; grid-template-columns:1fr; gap:4px 18px; margin-bottom:6px; }
+  @media (min-width:620px) { .dl { grid-template-columns:64px minmax(0,1fr); } }
+  .dt {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:11px;
+    letter-spacing:.11em;
+    text-transform:uppercase;
+    color:var(--ink-3);
+    padding-top:6px;
+  }
+  .dd { margin:0 0 14px; }
+  .dd p:last-child, .dd pre:last-child { margin-bottom:0; }
+
+  /* ---------- tables ---------- */
+  .tw { overflow-x:auto; margin:0 0 22px; border:1px solid var(--rule); border-radius:3px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; background:var(--surface); }
+  th, td { text-align:left; padding:12px 16px; border-bottom:1px solid var(--rule); vertical-align:top; }
+  th {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:10.5px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--ink-3);
+    background:var(--surface-2);
+    font-weight:600;
+    white-space:nowrap;
+  }
+  tbody tr:last-child td { border-bottom:none; }
+  td.num { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+
+  /* ---------- callout ---------- */
+  .note {
+    background:var(--accent-soft);
+    border:1px solid var(--rule);
+    border-left:3px solid var(--accent);
+    border-radius:0 3px 3px 0;
+    padding:16px 20px;
+    margin:0 0 22px;
+    font-size:14.5px;
+    max-width:68ch;
+  }
+  .note p:last-child { margin-bottom:0; }
+  .note .lbl {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:10.5px; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--accent); font-weight:600; display:block; margin-bottom:6px;
+  }
+  .note.warn { background:var(--pending-bg); border-left-color:var(--pending); }
+  .note.warn .lbl { color:var(--pending); }
+
+  /* ---------- checklist ---------- */
+  .checks { list-style:none; padding:0; margin:0 0 20px; max-width:68ch; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .checks li { margin:0; border-bottom:1px solid var(--rule); background:var(--surface); }
+  .checks li:last-child { border-bottom:none; }
+  .checks label {
+    display:flex; gap:14px; align-items:flex-start;
+    padding:14px 18px; cursor:pointer; font-size:14.5px;
+  }
+  .checks input { margin:5px 0 0; accent-color:var(--accent); width:15px; height:15px; flex:none; cursor:pointer; }
+  .checks input:checked ~ .ct { color:var(--ink-3); text-decoration:line-through; text-decoration-color:var(--rule-strong); }
+  .ct b { display:block; font-weight:700; margin-bottom:1px; }
+  .ct s { display:block; font-size:13px; color:var(--ink-3); text-decoration:none; }
+  .checks input:checked ~ .ct s { color:var(--ink-3); }
+  .checks label:focus-within { background:var(--surface-2); }
+  .reset {
+    font-family:'Cascadia Code','JetBrains Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+    font-size:11px; letter-spacing:.09em; text-transform:uppercase;
+    background:none; border:1px solid var(--rule-strong); color:var(--ink-3);
+    padding:6px 12px; border-radius:2px; cursor:pointer;
+  }
+  .reset:hover, .reset:focus-visible { color:var(--accent); border-color:var(--accent); }
+
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  footer {
+    grid-column:1/-1;
+    margin-top:80px; padding-top:28px;
+    border-top:1px solid var(--rule);
+    font-size:12.5px; color:var(--ink-3);
+    max-width:68ch;
+  }
+
+  @media (prefers-reduced-motion:reduce) {
+    * { transition:none !important; animation:none !important; }
+  }
+</style>
+
+<div class="shell">
+
+  <header class="masthead">
+    <p class="eyebrow">com.bameoki.barcodescanner 0.1.0 · Unity 6000.3.13f1 · ZXing.Net 0.16.11</p>
+    <h1>BarcodeScanner 정리 노트</h1>
+    <p class="dek">실기기에서 문제가 되던 라이프사이클·권한·메모리 버그를 수정하고, 이 컴포넌트를 재사용 가능한 UPM 패키지로 분리했습니다. 마지막으로 남아 있던 중복 억제 결함 2건까지 정리해, 이제 알려진 결함은 없습니다. 08-15 실기기 1차 검증에서 핵심 결함이던 중복 억제를 포함해 3건이 통과했고, 6건이 남았습니다.</p>
+    <div class="meta">
+      <div><b>패키지</b><span class="mono">Packages/com.bameoki.barcodescanner</span></div>
+      <div><b>네임스페이스</b><span class="mono">Bameoki.BarcodeScanner</span></div>
+      <div><b>최종 갱신</b><span>2026-08-16 · 패키지 마감 3건</span></div>
+      <div><b>마지막 코드 변경</b><span>2026-08-14</span></div>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="stat is-done">
+      <span class="stat-n">10</span>
+      <span class="stat-l">수정 완료</span>
+      <span class="stat-s">컴파일 3조합 · 빌드 통과</span>
+    </div>
+    <div class="stat is-done">
+      <span class="stat-n">3</span>
+      <span class="stat-l">실기기 통과</span>
+      <span class="stat-s">c4 · c8 · c9 — 08-15</span>
+    </div>
+    <div class="stat is-pending">
+      <span class="stat-n">6</span>
+      <span class="stat-l">실기기 검증 대기</span>
+      <span class="stat-s">권한 3건 + c5 · c6 · c7</span>
+    </div>
+    <div class="stat is-planned">
+      <span class="stat-n">0</span>
+      <span class="stat-l">알려진 결함</span>
+      <span class="stat-s">중복 억제 2건 해결됨</span>
+    </div>
+  </div>
+
+  <aside class="rail">
+    <p class="rail-h">목차</p>
+    <nav>
+      <a href="#fixes">1 · 수정 내용</a>
+      <a href="#package">2 · 패키지 구조</a>
+      <a href="#verify">3 · 검증 상태</a>
+      <a href="#todo">4 · 남은 작업</a>
+      <a href="#decisions">5 · 설계 결정</a>
+    </nav>
+    <p class="rail-h">상태</p>
+    <div class="legend">
+      <div><span class="dot" style="background:var(--done)"></span>적용됨</div>
+      <div><span class="dot" style="background:var(--pending)"></span>미검증</div>
+      <div><span class="dot" style="background:var(--planned)"></span>남은 작업</div>
+    </div>
+  </aside>
+
+  <main>
+
+    <section id="fixes">
+      <h2>Section 01</h2>
+      <p class="h2-sub">수정한 내용</p>
+
+      <div class="note">
+        <span class="lbl">읽는 법</span>
+        <p><span class="mono">E1</span>–<span class="mono">E5</span>는 단일 파일 <code>Assets/Scripts/BarcodeScanner.cs</code> 시절에 고친 것이고, <span class="mono">E6</span>–<span class="mono">E8</span>은 패키지로 분리하는 과정에서 나온 것입니다. E1–E5의 코드는 지금 <code>WebCamSource</code>와 <code>BarcodeScannerController</code>로 나뉘어 들어가 있습니다 — 어디로 갔는지는 <a href="#package">Section 02</a>의 대응표에 있습니다. <span class="mono">D1</span>·<span class="mono">D2</span>는 08-13 실기기 검증에서 발견해 원인만 적어두었던 중복 억제 결함으로, 이번에 고쳤습니다.</p>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E1</span>
+          <p class="fix-title">권한 거부 시 무한 대기</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>카메라 권한 다이얼로그에서 "거부" 또는 "다시 묻지 않음"을 선택하면 앱이 아무 반응 없이 멈춤.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd"><p><code>while (!Permission.HasUserAuthorizedPermission(...)) yield return null;</code> 로 폴링했는데, 거부하면 이 값이 영원히 <code>false</code>라 코루틴이 빠져나올 수 없었음.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p><code>PermissionCallbacks</code>로 교체. 허용·거부 양쪽 다 콜백으로 종료됩니다.</p>
+<pre><code>PermissionCallbacks callbacks = new PermissionCallbacks();
+callbacks.PermissionGranted += _ =&gt; resolved = true;
+callbacks.PermissionDenied  += _ =&gt; resolved = true;
+Permission.RequestUserPermission(Permission.Camera, callbacks);
+
+// 권한 다이얼로그로 앱이 일시정지됐다 복귀하며 콜백을 놓치는 사례가 있어
+// 허용된 경우는 폴링으로도 한 번 더 확인
+while (!resolved &amp;&amp; !Permission.HasUserAuthorizedPermission(Permission.Camera))
+{
+    yield return null;
+}</code></pre>
+            <div class="note">
+              <span class="lbl">참고</span>
+              <p><code>PermissionDeniedAndDontAskAgain</code>은 Unity 6에서 deprecated입니다. 해당 상황도 <code>PermissionDenied</code>로 들어오므로 별도 구독하지 않았습니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E2</span>
+          <p class="fix-title">권한 승인 직후 카메라 목록이 비어 있는 문제</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>권한을 처음 허용한 실행에서 항상 "카메라를 찾을 수 없습니다"가 뜸. 앱을 껐다 켜면 정상 동작.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd"><p>안드로이드에서 권한이 막 허용된 직후 몇 프레임 동안 <code>WebCamTexture.devices</code>가 비어 있는데, 곧장 실패 처리하고 있었음.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd"><p><code>deviceDiscoveryTimeout</code>(Inspector 노출, 기본 3초) 동안 목록이 채워지길 기다린 뒤 판정.</p></div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E3</span>
+          <p class="fix-title">스캔당 수 MB 할당</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>스캔 중 GC 스파이크. 고해상도 기기에서 메모리 압박.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd">
+            <p>디코딩 시도마다 배열 3개를 새로 만들고 있었음. 1920×1080 기준:</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th>배열</th><th>크기</th></tr></thead>
+                <tbody>
+                  <tr><td><code>GetPixels32()</code> 반환 <code>Color32[]</code></td><td class="num">약 8.3 MB</td></tr>
+                  <tr><td>크롭용 <code>Color32[]</code> (0.85×0.35 영역)</td><td class="num">약 2.5 MB</td></tr>
+                  <tr><td>RGBA 변환 <code>byte[]</code></td><td class="num">약 2.5 MB</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <ul>
+              <li><code>GetPixels32()</code> → <code>GetPixels32(frameBuffer)</code> 오버로드로 전환, 버퍼 재사용</li>
+              <li><strong>크롭용 중간 버퍼를 제거.</strong> 원본 <code>Color32[]</code>를 한 번 pin하고 행 단위로 <code>rgbaBuffer</code>에 직접 <code>Marshal.Copy</code> → 전체 복사가 한 번 줄었음</li>
+              <li><code>rgbaBuffer</code>도 재사용</li>
+            </ul>
+            <p>정상 상태(해상도·스캔 영역 고정)에서 <strong>스캔당 할당 0바이트</strong>입니다.</p>
+            <div class="note warn">
+              <span class="lbl">주의</span>
+              <p><code>rgbaBuffer</code>는 길이가 정확히 다를 때만 재할당합니다. ZXing의 <code>RGBLuminanceSource</code>가 <code>width*height*4</code>보다 <strong>긴</strong> 버퍼의 뒷부분을 무시해 준다는 보장이 없어서, "더 크면 그냥 재사용" 최적화는 일부러 하지 않았습니다. 해상도나 스캔 영역이 바뀔 때만 재할당되므로 실질 비용은 없습니다.</p>
+            </div>
+            <p><code>Color32</code>가 r,g,b,a 4바이트 블리터블 구조체라 픽셀 배열을 그대로 RGBA32 바이트로 재해석할 수 있다는 점이 이 최적화의 전제입니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E4</span>
+          <p class="fix-title">앱 백그라운드 복귀 시 프리뷰 정지</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>홈 버튼으로 나갔다 돌아오면 프리뷰가 멈춘 채로 남고 스캔이 안 됨.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd"><p>안드로이드가 백그라운드 진입 시 카메라 핸들을 회수하는데 대응 코드가 없었음.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd"><p><code>OnApplicationPause</code>에서 카메라를 완전히 닫고, 복귀 시 새 <code>WebCamTexture</code>로 다시 엽니다. 재개보다 재생성이 확실합니다.</p></div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E5</span>
+          <p class="fix-title"><code>OnDisable</code> 처리 없음</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>컴포넌트를 비활성화해도 카메라가 계속 돌아 배터리를 먹고, 기기의 카메라 사용 표시등이 켜진 채로 남음.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd"><p><code>OnDisable</code>에서 카메라를 닫고, <code>OnEnable</code>에서 이어서 재개.</p></div>
+        </div>
+      </div>
+
+      <h3>패키지화 과정에서 나온 것</h3>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E6</span>
+          <p class="fix-title">회전 시 프리뷰 종횡비가 어긋남</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>세로 모드에서 프리뷰가 늘어나 보임. 아래 검증 항목 <span class="mono">c7</span>이 계속 미확인으로 남아 있어서 드러나지 않았던 버그입니다.</p></div>
+          <div class="dt">원인</div>
+          <div class="dd">
+            <p>회전 시 비율을 뒤집고 있었습니다.</p>
+<pre><code>bool isSideways = rotationAngle == 90 || rotationAngle == 270;
+previewAspectFitter.aspectRatio = isSideways
+    ? (float)height / width      // ← 여기
+    : (float)width / height;</code></pre>
+            <p><code>AspectRatioFitter</code>는 <strong>회전을 모른 채 로컬 공간에서</strong> rect 크기를 정합니다. 그런데 텍스처는 그 rect에 늘려 그려지므로, 왜곡이 없으려면 회전 전 rect 비율이 텍스처 비율(<code>width/height</code>)과 같아야 합니다.</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th>rotation 90, 텍스처 1920×1080, 화면 1080×1920</th><th>로컬 rect</th><th>회전 후 화면</th></tr></thead>
+                <tbody>
+                  <tr><td>기존 — <code>h/w</code> = 0.5625</td><td>1080×1920</td><td>1920×1080, <strong>3.16배 왜곡</strong></td></tr>
+                  <tr><td>수정 — <code>w/h</code> = 1.778</td><td>1920×1080</td><td>1080×1920, 정확</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>같은 "뒤집기" 발상이 <code>CropToRgbaBuffer()</code>에서는 <strong>맞습니다</strong> — 거기서 <code>scanRegion</code> 비율은 화면 기준이고 프레임은 회전 전이라 뒤집는 게 정답입니다. 그 논리를 프리뷰로 옮기면서 좌표계가 다르다는 점이 빠졌습니다.</p>
+          </div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p><code>AspectRatioFitter</code>로는 풀 수 없습니다. 회전 후 화면에서 차지할 박스를 기준으로 잡아야 하는데 그 컴포넌트가 회전을 모르기 때문입니다. <code>WebCamPreview</code>가 rect를 직접 계산하고, RawImage에 붙어 있는 <code>AspectRatioFitter</code>는 자동으로 끕니다.</p>
+            <p>변경 감지에 <strong>부모 크기</strong>도 추가했습니다. 기존에는 텍스처의 해상도·회전만 봐서, 기기를 돌려도 텍스처 값이 그대로면 갱신되지 않았습니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E7</span>
+          <p class="fix-title">androidlib에 namespace가 없어 Gradle 실패</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd">
+<pre><code>A problem occurred configuring project ':unityLibrary:BarcodeScanner.androidlib'.
+&gt; Namespace not specified. Specify a namespace in the module's build file</code></pre>
+          </div>
+          <div class="dt">원인</div>
+          <div class="dd"><p>Unity가 <code>.androidlib</code>용 <code>build.gradle</code>을 자동 생성하는데 거기에 <code>namespace</code>가 빠져 있고, AGP 8은 이를 필수로 요구합니다.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p><code>build.gradle</code>을 패키지에 직접 넣었습니다 — 그 파일이 있으면 Unity는 생성하지 않고 그대로 복사합니다.</p>
+            <ul>
+              <li><code>namespace 'com.bameoki.barcodescanner'</code> 추가</li>
+              <li><code>minSdk</code>를 25 → 21로. 라이브러리 minSdk가 앱보다 높으면 매니페스트 병합에서 에러가 납니다</li>
+              <li><code>targetSdk</code> 제거 — 라이브러리 모듈에서는 무시되고 AGP 8에서 deprecation 경고를 냅니다</li>
+            </ul>
+            <div class="note warn">
+              <span class="lbl">유지보수 부담</span>
+              <p><code>compileSdk 36</code> / <code>buildToolsVersion 36.0.0</code>이 이 파일에 고정됩니다. Android SDK를 올리면 같이 손봐야 합니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">E8</span>
+          <p class="fix-title">UPC_E 오인식이 중복 억제를 무력화</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd">
+            <p>실기기 로그에서 같은 대상을 비추는 동안 매번 다른 UPC_E 코드가 나왔습니다 — <code>01240039</code>, <code>14522666</code>, <code>18814675</code>, <code>19022871</code>…</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th>포맷</th><th>횟수</th><th>판정</th></tr></thead>
+                <tbody>
+                  <tr><td>EAN_13 (ISBN)</td><td class="num">3</td><td>정상</td></tr>
+                  <tr><td><strong>UPC_E</strong></td><td class="num">8</td><td><strong>전부 다른 값 — 오인식</strong></td></tr>
+                  <tr><td>CODE_39</td><td class="num">2</td><td><code>KY041602</code>, 책에 실제로 있음</td></tr>
+                  <tr><td>EAN_8</td><td class="num">1</td><td>오인식으로 보임</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="dt">원인</div>
+          <div class="dd"><p>흔한 1D 포맷 8종을 전부 켜 둔 채 <code>TryHarder</code>를 쓰고 있었습니다. UPC_E나 EAN_8처럼 짧은 규격은 노이즈에서도 잘 "읽힙니다". 오인식이 뜰 때마다 <code>consecutiveMisses = 0</code>과 <code>lastFiredCode</code> 갱신이 일어나 <strong>중복 억제가 통째로 무너집니다.</strong></p></div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p>포맷 선택과 결과 필터를 인스펙터 설정으로 뺐습니다. 기본값은 <code>Ean13</code> 하나입니다.</p>
+            <p>하드코딩이던 <code>TryGetIsbn13</code>은 <code>BarcodeFilter</code>의 규칙으로 바뀌었습니다.</p>
+            <div class="tw">
+              <table>
+                <thead><tr><th>항목</th><th>기본값</th><th>의미</th></tr></thead>
+                <tbody>
+                  <tr><td><code>Formats</code></td><td><code>Ean13</code></td><td>이 포맷만 통과</td></tr>
+                  <tr><td><code>Prefixes</code></td><td><code>978</code>, <code>979</code></td><td>하나로 시작하면 통과</td></tr>
+                  <tr><td><code>Suffixes</code></td><td>(없음)</td><td>하나로 끝나면 통과</td></tr>
+                  <tr><td><code>Exact Length</code></td><td><code>13</code></td><td><code>0</code>이면 검사 안 함</td></tr>
+                  <tr><td><code>Digits Only</code></td><td><code>true</code></td><td>숫자로만</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note">
+              <span class="lbl">현재 씬 설정</span>
+              <p><code>SampleScene</code>의 <code>formats</code>는 <code>33</code> = <code>Ean13 | Code39</code>로, 테스트하던 책의 <code>CODE_39 KY041602</code>도 함께 읽도록 켜져 있습니다. 예전 같으면 이 조합이 곧 <span class="mono">D1</span>(단일 슬롯)을 되살렸겠지만, 쿨다운이 코드별로 분리되면서 이제 안전합니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>중복 억제 결함 2건</h3>
+      <p>2026-08-13 실기기 검증에서 30초 쿨다운이 5.2초 만에 재발동한 건의 원인입니다. 패키지화와 섞이지 않도록 그때는 동작 그대로 옮겨만 뒀고, <span class="mono">E8</span>로 오인식이 걷힌 뒤 원인이 깨끗하게 분리되어 이번에 고쳤습니다.</p>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">D1</span>
+          <p class="fix-title"><code>lastFiredCode</code>가 슬롯 하나뿐</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>한 대상에 바코드가 둘 이상 붙어 있으면(테스트한 책은 EAN_13 + CODE_39 <code>KY041602</code>) 번갈아 잡히면서 서로의 쿨다운을 무효화합니다. <code>lastFiredCode</code>가 상대 코드로 덮이는 순간 이쪽 코드는 "처음 보는 코드"가 되어 즉시 다시 발행됩니다.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p>슬롯 하나를 코드별 사전으로 교체했습니다. 쿨다운이 코드마다 따로 흐르므로 사이에 다른 코드가 끼어들어도 억제가 유지됩니다.</p>
+<pre><code>private readonly Dictionary&lt;string, float&gt; lastFiredTimes = new Dictionary&lt;string, float&gt;();
+
+bool known = lastFiredTimes.TryGetValue(code, out float firedAt);
+if (known &amp;&amp; now - firedAt &lt; duplicateSuppressSeconds)
+{
+    return;
+}</code></pre>
+            <p>사전이 무한히 자라지 않도록 정리 경로를 둘 뒀습니다.</p>
+            <ul>
+              <li><strong>미스 구간</strong>(<span class="mono">D2</span>) — 아무것도 안 보이면 전체를 비웁니다. 실사용에서는 이쪽이 거의 전부를 처리합니다</li>
+              <li><strong>임계치 정리</strong> — 항목이 32개를 넘으면 <em>새 코드를 넣기 직전에만</em> 만료된 것들을 걷어냅니다. 바코드가 계속 보여서 미스 구간이 한 번도 오지 않는 세션을 위한 보험입니다</li>
+            </ul>
+            <div class="note">
+              <span class="lbl">할당</span>
+              <p>제거 대상 키는 재사용 <code>List&lt;string&gt;</code>에 모읍니다 — <code>Dictionary</code>는 순회 도중 제거가 안 되기 때문입니다. <code>Dictionary</code>와 <code>List</code> 모두 <code>foreach</code>가 struct 열거자로 바인딩되어 박싱이 없고, 애초에 32개를 넘겨야 도는 경로라 <span class="mono">E3</span>의 "스캔당 0바이트"는 그대로입니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fix">
+        <div class="fix-head">
+          <span class="id">D2</span>
+          <p class="fix-title"><code>missFramesToRearm</code> 기본값 2가 너무 짧음</p>
+          <span class="chip done">적용됨</span>
+        </div>
+        <div class="dl">
+          <div class="dt">증상</div>
+          <div class="dd"><p>블러 두 프레임만으로 쿨다운이 풀립니다. <code>scanInterval</code>이 0.35초라 실제로는 0.7초면 리셋되는 셈입니다.</p></div>
+          <div class="dt">조치</div>
+          <div class="dd">
+            <p>프레임 수 대신 <strong>경과 시간</strong> 기준으로 바꿨습니다. <code>missFramesToRearm</code>(int, 2) → <code>missSecondsToRearm</code>(float, 1.5).</p>
+<pre><code>if (missStreakStartTime &lt; 0f)
+{
+    missStreakStartTime = Time.time;
+}
+
+if (Time.time - missStreakStartTime &gt;= missSecondsToRearm)
+{
+    ClearCooldowns();
+}</code></pre>
+            <p>프레임 수를 세면 <code>scanInterval</code>을 만질 때마다 실제 대기 시간이 같이 흔들립니다. 시간 기준은 그 결합을 끊습니다 — 0.35초 간격에서 1.5초는 미스 약 4회에 해당하지만, 간격을 바꿔도 체감 대기는 1.5초 그대로입니다.</p>
+            <div class="note warn">
+              <span class="lbl">필드 이름과 단위가 바뀝니다</span>
+              <p>씬의 직렬화 값 <code>missFramesToRearm: 2</code>는 <code>missSecondsToRearm: 1.5</code>로 교체했습니다. <code>FormerlySerializedAs</code>는 일부러 쓰지 않았습니다 — 단위가 프레임에서 초로 바뀌었으므로 옛 값 2를 그대로 승계하면 "2초"라는 다른 뜻이 됩니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>함께 처리한 부수 항목</h3>
+      <ul>
+        <li><code>ApplyScanRegionGuide()</code>를 <code>Start</code> → <code>Awake</code>로 이동 — <code>OnEnable</code>이 초기화를 걸기 전에 끝나야 해서</li>
+        <li>초기화 진행 여부를 <code>Coroutine</code> 핸들 대신 <code>bool initializing</code> 플래그로 관리</li>
+        <li>카메라를 닫을 때 중복 억제 상태 초기화 — 복귀 직후 첫 인식이 이전 세션의 쿨다운에 씹히지 않도록</li>
+        <li>프리뷰 강제 의존 제거 — 기존에는 <code>cameraPreview</code>가 없으면 <code>BeginCamera()</code>가 아예 실패했습니다. 이제 프리뷰 없이도 스캔이 돕니다</li>
+        <li><code>zxing.dll</code>이 Roslyn 애널라이저로 오판되던 경고 해소 — 플러그인 메타의 <code>Editor: enabled: 0</code>이 원인으로 보이며, <code>1</code>로 바꾸고 <code>NuGetForUnity</code> 라벨도 제거했습니다</li>
+      </ul>
+
+      <div class="note warn">
+        <span class="lbl">Coroutine 핸들 함정</span>
+        <p>에디터처럼 디바이스가 즉시 잡히는 환경에서는 초기화 코루틴이 첫 <code>yield</code> 없이 동기 완료됩니다. 그러면 코루틴 안에서 핸들을 <code>null</code>로 비운 직후 <code>StartCoroutine()</code>의 반환값이 그 필드를 다시 덮어써서, 끝난 코루틴의 핸들이 남아 "아직 초기화 중"으로 오판하게 됩니다. 플래그 방식은 <code>StartCoroutine()</code> 호출 <strong>전에</strong> 세우므로 이 순서 문제가 없습니다.</p>
+      </div>
+    </section>
+
+    <section id="package">
+      <h2>Section 02</h2>
+      <p class="h2-sub">패키지 구조</p>
+
+      <p>단일 파일이 <strong>카메라 수명주기 + 권한 + 프리뷰 변환 + 크롭 + ZXing 디코딩 + ISBN 판별 + 중복 억제 + TMP UI 출력</strong>을 전부 담당하고 있었습니다. 책임별로 나누고 UPM 로컬 패키지로 옮겼습니다.</p>
+
+<pre><code>Packages/com.bameoki.barcodescanner/
+├── package.json            # unity 6000.3, deps: com.unity.ugui
+├── README.md
+├── CHANGELOG.md
+├── LICENSE.md              # MIT (동봉한 ZXing.Net은 Apache-2.0)
+├── Third Party Notices.md  # ZXing.Net Apache-2.0
+├── Editor/
+│   ├── Bameoki.BarcodeScanner.Editor.asmdef
+│   └── CameraUsageDescriptionCheck.cs  # iOS 빌드 전 권한 문구 검사
+└── Runtime/
+    ├── Bameoki.BarcodeScanner.asmdef
+    ├── BarcodeScanResult.cs        # struct + ScannerStatus enum
+    ├── BarcodeFormats.cs           # [Flags] 마스크 + ZXing 변환
+    ├── WebCamSource.cs             # 권한 / 디바이스 / 수명주기
+    ├── BarcodeScannerController.cs # 크롭 / 디코딩 / 중복 억제
+    ├── WebCamPreview.cs            # RawImage 회전·미러·크기
+    ├── BarcodeFilter.cs            # 포맷·접두·접미·길이 규칙
+    ├── BarcodeScannerStatusText.cs # 한국어 문구는 전부 여기
+    └── Plugins/
+        ├── zxing.dll
+        └── Android/BarcodeScanner.androidlib/</code></pre>
+
+      <h3>책임 대응표</h3>
+      <div class="tw">
+        <table>
+          <thead><tr><th>지금</th><th>하는 일</th><th>원래 있던 자리</th></tr></thead>
+          <tbody>
+            <tr><td><code>WebCamSource</code></td><td>권한, 디바이스 선택, Play/Stop, 일시정지 복귀</td><td><code>InitializeCamera</code> / <code>BeginCamera</code> / <code>EndCamera</code></td></tr>
+            <tr><td><code>BarcodeScannerController</code></td><td>스캔 루프, 크롭, 디코딩, 중복 억제</td><td><code>ScanLoop</code> / <code>CropToRgbaBuffer</code> / <code>HandleDecoded</code></td></tr>
+            <tr><td><code>WebCamPreview</code></td><td>RawImage 회전·미러 동기화, rect 크기 계산</td><td><code>SyncPreviewToTextureIfChanged</code> / <code>ApplyPreviewTransform</code></td></tr>
+            <tr><td><code>BarcodeFilter</code></td><td>포맷·접두·접미·길이·숫자 규칙</td><td><code>TryGetIsbn13</code> (하드코딩이었음)</td></tr>
+            <tr><td><code>BarcodeScannerStatusText</code></td><td>상태·결과를 TMP와 콘솔로</td><td><code>SetResult</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code>WebCamSource</code>는 일시정지마다 <code>WebCamTexture</code>를 새로 만들기 때문에 프로퍼티만으로는 부족합니다. <code>event Action&lt;WebCamTexture&gt; TextureChanged</code>로 알리고, <strong>null 통지를 Destroy 하기 전에</strong> 보내 구독자가 파괴된 텍스처를 붙들지 않게 합니다.</p>
+
+      <h3>상태 관리</h3>
+      <p>E4·E5를 처리하려면 "사용자가 원하는 상태"와 "카메라의 실제 상태"를 구분해야 했습니다. 이 필드들은 전부 <code>WebCamSource</code>에 있습니다.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>필드</th><th>의미</th><th>바뀌는 시점</th></tr></thead>
+          <tbody>
+            <tr><td><code>wantsCamera</code></td><td>사용자가 스캔을 원하는가</td><td><code>StartSource()</code> / <code>StopSource()</code> 에서만</td></tr>
+            <tr><td><code>IsRunning</code> <span class="mono" style="font-size:11px;color:var(--ink-3)">(public)</span></td><td>카메라가 실제로 도는 중인가</td><td>일시정지·비활성으로도 바뀜</td></tr>
+            <tr><td><code>cameraReady</code></td><td>권한/디바이스 확인 완료</td><td>초기화 성공 시</td></tr>
+            <tr><td><code>initializing</code></td><td>초기화 코루틴 진행 중</td><td>초기화 시작·종료</td></tr>
+            <tr><td><code>applicationPaused</code></td><td>앱이 백그라운드인가</td><td><code>OnApplicationPause</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>Close()</code>는 <code>wantsCamera</code>를 건드리지 않습니다. 그래서 같은 함수로 "사용자의 중단"과 "일시적 중단"을 모두 처리하면서도 복귀 시 자동 재개 여부를 정확히 구분합니다.</p>
+
+      <div class="note">
+        <span class="lbl">4-1 권한 거부 이벤트 — 완료</span>
+        <p>계획으로 남겨뒀던 항목입니다. <code>WebCamSource.StatusChanged</code>가 <code>ScannerStatus.PermissionDenied</code>를 던지므로 "설정으로 이동" 버튼을 붙일 수 있습니다. 한국어 문구는 코어에서 빠져 <code>BarcodeScannerStatusText</code>로 갔습니다.</p>
+      </div>
+    </section>
+
+    <section id="verify">
+      <h2>Section 03</h2>
+      <p class="h2-sub">검증 상태</p>
+
+      <h3>통과 — 컴파일 (3개 구성)</h3>
+      <p><code>#if UNITY_ANDROID &amp;&amp; !UNITY_EDITOR</code> 블록은 에디터에서 컴파일되지 않아 오타가 빌드 시점까지 안 잡힙니다. Unity 내장 Roslyn으로 직접 컴파일해 확인합니다.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>대상</th><th>define</th><th>결과</th></tr></thead>
+          <tbody>
+            <tr><td>패키지 Runtime</td><td><code>UNITY_EDITOR;UNITY_ANDROID</code></td><td>통과</td></tr>
+            <tr><td>패키지 Runtime</td><td><code>UNITY_ANDROID</code> (PermissionCallbacks 포함)</td><td>통과</td></tr>
+            <tr><td>패키지 Editor</td><td><code>UNITY_EDITOR;UNITY_IOS</code></td><td>통과</td></tr>
+            <tr><td>패키지 Editor</td><td><code>UNITY_EDITOR;UNITY_ANDROID</code></td><td>통과</td></tr>
+            <tr><td><code>BarcodeScannerSceneSetup.cs</code></td><td><code>UNITY_EDITOR;UNITY_ANDROID</code></td><td>통과</td></tr>
+            <tr><td><code>BuildAndroid.cs</code></td><td><code>UNITY_EDITOR;UNITY_ANDROID</code></td><td>통과</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><span class="mono">D1</span>·<span class="mono">D2</span> 수정 후 3개 전부 다시 돌렸습니다. 세 번째는 방금 빌드한 패키지 어셈블리를 참조하도록 바꿔 돌려서, 바뀐 API에 대해서도 통과하는 것을 확인했습니다. 08-16의 자동 시작 토글과 iOS 검증기 추가 후에도 6개 전부 다시 돌렸습니다.</p>
+
+      <div class="note warn">
+        <span class="lbl">참조 목록에서 두 번 걸린 것</span>
+        <p><strong><code>WebCamTexture</code>는 <code>UnityEngine.AudioModule.dll</code>에 있습니다.</strong> 이름과 무관해 보이지만 <code>CS1069</code>가 그 어셈블리를 지목합니다. 없으면 <code>WebCamSource</code>·<code>WebCamPreview</code>·<code>BarcodeScannerController</code>가 전부 못 넘어갑니다.</p>
+        <p><strong><code>UnityEditor.dll</code>과 <code>UnityEditor.CoreModule.dll</code>을 같이 걸면 <code>CS0433</code></strong>입니다(<code>MenuItem</code>, <code>IPreprocessBuildWithReport</code> 등이 양쪽에 중복). <code>CoreModule</code> 하나만 거세요 — 코드 문제가 아니라 참조 구성 문제입니다.</p>
+      </div>
+<pre><code>CSC="&lt;Unity&gt;/Data/NetCoreRuntime/dotnet.exe &lt;Unity&gt;/Data/DotNetSdkRoslyn/csc.dll"
+
+# refs.rsp 의 참조 목록 중 바뀐 것
+-r:"&lt;Pkg&gt;/Runtime/Plugins/zxing.dll"          # Assets/Packages/ 에서 이동
+-r:"&lt;Project&gt;/Library/ScriptAssemblies/UnityEngine.UI.dll"
+-r:"&lt;Project&gt;/Library/ScriptAssemblies/Unity.TextMeshPro.dll"
+
+$CSC @refs.rsp -define:UNITY_EDITOR\;UNITY_ANDROID -out:editor.dll -nowarn:0649
+$CSC @refs.rsp -define:UNITY_ANDROID            -out:android.dll -nowarn:0649</code></pre>
+
+      <h3>통과 — 안드로이드 빌드와 매니페스트 병합</h3>
+      <p>E7 수정 후 3회 연속 성공했습니다. 최종 매니페스트에 아래가 들어갔고 런처 액티비티는 하나만 남았습니다.</p>
+<pre><code>&lt;uses-permission android:name="android.permission.CAMERA" /&gt;
+&lt;uses-feature android:name="android.hardware.camera" android:required="false" /&gt;
+&lt;uses-feature android:name="android.hardware.camera.autofocus" android:required="false" /&gt;</code></pre>
+      <p>확인 위치: <code>Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/build/intermediates/merged_manifests/</code>. 실기기에서 <code>PermissionDenied</code>가 뜨지 않은 것으로 기능적으로도 확인됐습니다.</p>
+
+      <h3>통과 — 실기기 1차 (2026-08-15)</h3>
+      <p><code>SM-F711N</code>에서 22:30:53–22:32:10, 약 77초 세션. 인식 11건, <strong>예외·에러 0건</strong>.</p>
+
+      <div class="note">
+        <span class="lbl">어느 바이너리인가</span>
+        <p>이 세션은 08-14 15:26에 설치된 APK로 돌았습니다(<code>lastUpdateTime</code> 기준). 런타임 소스의 마지막 수정이 08-14 12:45이고 그 APK가 15:17에 구워졌으므로 현재 소스와 동작상 같은 판입니다. 아래 결과 자체가 <span class="mono">D1</span>·<span class="mono">E8</span>이 그 바이너리에 들어 있음을 보여줍니다.</p>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>시각</th><th>결과</th></tr></thead>
+          <tbody>
+            <tr><td class="num">22:31:09.482</td><td>CODE_39 <code>KY041602</code></td></tr>
+            <tr><td class="num">22:31:12.948</td><td>ISBN <code>9791139729771</code></td></tr>
+            <tr><td class="num">22:31:16.247</td><td>ISBN <code>9791139729771</code></td></tr>
+            <tr><td class="num">22:31:18.812</td><td>CODE_39 <code>KY041602</code></td></tr>
+            <tr><td class="num">22:31:25.408</td><td>CODE_39 <code>KY041602</code></td></tr>
+            <tr><td class="num">22:31:27.243</td><td>CODE_39 <code>KY041595</code> ← 새 코드</td></tr>
+            <tr><td class="num">22:31:28.703</td><td>CODE_39 <code>KY041602</code></td></tr>
+            <tr><td class="num">22:31:30.536</td><td>CODE_39 <code>KY041595</code></td></tr>
+            <tr><td class="num">22:31:35.299</td><td>ISBN <code>9791170874416</code> ← 새 책</td></tr>
+            <tr><td class="num">22:31:41.4 → 49.9</td><td><em>홈 이탈 / 복귀</em></td></tr>
+            <tr><td class="num">22:31:53.925</td><td>CODE_39 <code>KY041602</code></td></tr>
+            <tr><td class="num">22:32:01.616</td><td>ISBN <code>9791139729771</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4><span class="mono">c9</span> 중복 억제 (D1) <span class="chip done">통과</span></h4>
+      <p>같은 코드의 재발동 간격이 한 번도 3초 밑으로 내려가지 않습니다.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>코드</th><th>간격</th></tr></thead>
+          <tbody>
+            <tr><td><code>9791139729771</code> 12.948 → 16.247</td><td class="num">3.299초</td></tr>
+            <tr><td><code>KY041602</code> 25.408 → 28.703</td><td class="num">3.295초</td></tr>
+            <tr><td><code>KY041595</code> 27.243 → 30.536</td><td class="num">3.293초</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>결정적인 건 <strong>다른 코드가 사이에 끼어든 구간</strong>입니다. 22:31:27.243 <code>KY041595</code> 직후 1.46초 만에 <code>KY041602</code>가 나오는데, <code>KY041602</code> 자신의 직전 발행(25.408)과는 정확히 3.295초 간격입니다. 08-13에 쿨다운이 깨진 원인이 바로 이 교차 패턴이었습니다. 이번엔 코드가 3종 섞였는데도 전부 독립적으로 흘렀습니다.</p>
+      <p>간격이 3.29~3.30초에 몰린 것도 정합적입니다 — 3초가 지난 뒤 첫 스캔 틱에서 발행되므로 <code>scanInterval</code> 0.35초 이내의 초과분이 붙습니다.</p>
+
+      <h4><span class="mono">c8</span> 오인식 <span class="chip done">통과</span></h4>
+      <p>전 세션 UPC_E·EAN_8 <strong>0건</strong>입니다 — 08-13에는 UPC_E 8건 + EAN_8 1건이었습니다. 발행된 EAN_13 2개 모두 979 접두 + 13자리를 통과한 정상 값입니다.</p>
+
+      <h4><span class="mono">c4</span> 백그라운드 왕복 <span class="chip done">통과</span></h4>
+      <p>에러 없이 닫고 다시 열렸으며, 복귀 2.7초 만에 재인식됐습니다.</p>
+<pre><code>22:31:41.479  Camera2: Close. / Stop preview.
+22:31:41.831  Camera2: CameraDevice closed.
+22:31:49.991  onResume
+22:31:50.974  Camera2: CameraDevice opened.
+22:31:51.238  Camera2: CaptureSession is configured.
+22:31:53.925  [BarcodeScanner] 바코드 인식(CODE_39): KY041602</code></pre>
+
+      <h4>해상도 — 의도대로</h4>
+      <p>후보 목록에서 <code>Camera2: FrameSize 1280 x 720 [0.0]</code>, 점수 0(정확히 일치)으로 선택됐습니다. 씬의 <code>requestedWidth/Height</code> 값이 그대로 반영됩니다.</p>
+
+      <h3>미검증 — 실기기 (6건)</h3>
+      <div class="note warn">
+        <span class="lbl">권한 3건은 상태 초기화가 필요합니다</span>
+        <p>현재 기기는 <code>CAMERA granted=true</code>(USER_SET)라 다이얼로그가 뜨지 않습니다. 앱 데이터를 지워야 <span class="mono">c1</span>–<span class="mono">c3</span>을 볼 수 있습니다. 통과한 <span class="mono">c4</span>·<span class="mono">c8</span>·<span class="mono">c9</span>는 위 결과로 옮겨 이 목록에서 뺐습니다.</p>
+      </div>
+      <ul class="checks" id="checks">
+        <li><label><input type="checkbox" data-k="c1"><span class="ct"><b>권한 거부</b><s>처음 실행에서 "거부" 선택 → 앱이 멈추지 않고 안내 메시지가 뜨는지</s></span></label></li>
+        <li><label><input type="checkbox" data-k="c2"><span class="ct"><b>권한 영구 거부</b><s>"다시 묻지 않음" 선택 시에도 동일하게 빠져나오는지</s></span></label></li>
+        <li><label><input type="checkbox" data-k="c3"><span class="ct"><b>권한 최초 허용</b><s>앱 데이터 삭제 후, 허용 직후 바로 프리뷰가 나오는지 — E2 회귀</s></span></label></li>
+        <li><label><input type="checkbox" data-k="c5"><span class="ct"><b>복귀 직후 첫 인식</b><s>08-15 세션에서는 복귀 후 첫 인식이 25초 전 코드라 쿨다운과 무관하게 통과 — 판정 불가. 인식 직후 3초 안에 홈 → 복귀 → 같은 코드를 대야 합니다. Time.time은 백그라운드 동안 정지하므로 대기 시간이 쿨다운에 쌓이지 않음</s></span></label></li>
+        <li><label><input type="checkbox" data-k="c6"><span class="ct"><b>메모리</b><s>Profiler에서 스캔 중 GC Alloc이 정상 상태 0에 수렴하는지 — logcat에 안 실리므로 스크린샷 필요</s></span></label></li>
+        <li><label><input type="checkbox" data-k="c7"><span class="ct"><b>회전</b><s>세로/가로 전환 시 프리뷰 비율과 크롭 영역이 맞는지 — E6 수정의 핵심 검증 대상. 08-15 세션은 1080x2640 고정이라 회전 이벤트가 없었음</s></span></label></li>
+        <li><label><input type="checkbox" data-k="d2"><span class="ct"><b>D2 재무장</b><s>바코드를 1.5초 이상 가렸다가 다시 대면 쿨다운이 남아 있어도 즉시 잡히는지. c9의 D1 쪽은 통과했지만, 같은 코드가 3초 미만으로 재발동한 사례가 없어 D2는 반증만 없는 상태</s></span></label></li>
+      </ul>
+      <button class="reset" id="reset" type="button">체크 초기화</button>
+
+      <p>해상도 항목은 08-15 로그에서 확인돼 위로 옮겼습니다 — 씬의 <code>1280 × 720</code>이 그대로 선택됩니다. 이 필드가 <code>WebCamSource</code>로 옮겨갈 때 씬에 있던 <code>1024 × 1024</code>가 한 번 기본값으로 돌아갔던 이력이 있으니, 씬을 손볼 때 같이 보면 됩니다.</p>
+
+      <div class="note">
+        <span class="lbl">환경 메모</span>
+        <p><code>adb</code>는 PATH에 없습니다. <code>C:\Program Files\6000.3.13f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe</code>로 직접 실행하면 됩니다. 테스트 기기는 <span class="mono">samsung SM-F711N</span>.</p>
+      </div>
+    </section>
+
+    <section id="todo">
+      <h2>Section 04</h2>
+      <p class="h2-sub">남은 작업</p>
+
+      <div class="note">
+        <span class="lbl">중복 억제 결함 — 해소</span>
+        <p>여기 1순위로 있던 <span class="mono">D1</span>·<span class="mono">D2</span>는 고쳐서 <a href="#fixes">Section 01</a>로 옮겼습니다. 실기기 확인도 08-15에 <span class="mono">c9</span>(D1)까지 통과했고, <a href="#verify">D2 재무장</a>만 남았습니다.</p>
+      </div>
+
+      <h3>1순위 · 패키지 마감 <span class="chip done" style="vertical-align:middle">3/4 완료</span></h3>
+      <p>2026-08-16에 아래 3건을 처리했습니다.</p>
+      <ul>
+        <li><strong><code>CHANGELOG.md</code>, <code>LICENSE.md</code> 추가.</strong> 라이선스는 MIT입니다. 동봉한 ZXing.Net은 Apache-2.0이라 재배포에 문제가 없고, 고지는 <code>Third Party Notices.md</code>에 그대로 둡니다. MIT가 자기 코드에만 적용된다는 점을 <code>LICENSE.md</code> 하단에 적어뒀습니다</li>
+        <li><strong>iOS <code>NSCameraUsageDescription</code> 검증기 구현.</strong> <code>Editor/CameraUsageDescriptionCheck.cs</code>가 <code>IPreprocessBuildWithReport</code>로 iOS 빌드 직전에 검사하고, 비어 있으면 <code>BuildFailedException</code>으로 빌드를 세웁니다. 패키지에 <code>Editor/</code> 어셈블리를 새로 만들었습니다</li>
+        <li><strong>자동 시작 토글 추가.</strong> <code>WebCamSource.startOnEnable</code>(기본 <code>true</code>)</li>
+      </ul>
+
+      <div class="note">
+        <span class="lbl">startOnEnable 기본값을 true로 둔 이유</span>
+        <p>패키지로만 보면 <code>false</code>가 옳지만, 지금 <code>SampleScene</code>에는 스캔 시작 버튼이 없어서 <code>false</code>로 두면 앱이 아무것도 하지 않게 되고 남은 실기기 검증(<span class="mono">c5</span>·<span class="mono">c7</span>·<span class="mono">D2</span>)도 막힙니다. 이 항목의 핵심은 하드코딩이던 동작을 인스펙터에 드러내는 것이고, 기본값은 한 글자로 뒤집힙니다. 앱에 시작 버튼을 붙이는 시점에 <code>false</code>로 바꾸는 게 맞습니다.</p>
+      </div>
+
+      <div class="note">
+        <span class="lbl">토글은 권한 요청까지 미룹니다</span>
+        <p><code>startOnEnable</code>이 꺼져 있으면 <code>StartSource()</code>가 불릴 때까지 초기화 코루틴 자체를 시작하지 않습니다. 카메라만 안 열고 권한은 미리 물어보면, 스캔을 시작하지도 않았는데 다이얼로그가 뜨는 같은 종류의 놀라움이 남기 때문입니다. 초기화 전에 <code>StartSource()</code>가 불린 경우는 그 호출이 방아쇠가 되고, 준비가 끝나면 이어서 카메라를 엽니다.</p>
+      </div>
+
+      <h4>남은 것 <span class="chip planned">남은 작업</span></h4>
+      <ul>
+        <li><strong>git 마무리</strong> — 저장소와 리모트(<code>Seok-Min-Lee/barcode-scanner</code>)는 만들어졌지만 프로젝트 파일이 아직 하나도 커밋되지 않았습니다. 첫 커밋 전에 <code>.gitattributes</code>를 넣어야 합니다 — <code>core.autocrlf = true</code>인데 Unity는 YAML과 <code>.meta</code>를 LF로 써서, 이대로 커밋하면 손대지 않은 파일에 diff가 계속 생깁니다. UPM URL은 패키지가 리포 루트가 아니라 <code>?path=/Packages/com.bameoki.barcodescanner</code> 형식입니다</li>
+      </ul>
+
+      <div class="note">
+        <span class="lbl">다음 세션으로 넘기는 문서</span>
+        <p>남은 작업 전체는 <code>Docs/HANDOFF.md</code>에 체크리스트로 정리돼 있습니다 — git 마무리 3건, 실기기 검증 7건, 앱 배선, 그리고 <strong>프로젝트명을 바꿀 때 따라오지 않는 것들</strong>(대화 메모리 폴더, Player Settings, 생성물). 이 노트는 왜 그렇게 되어 있는지를, 그쪽은 무엇을 해야 하는지를 다룹니다.</p>
+      </div>
+
+      <h3>2순위 · 앱 배선 <span class="chip planned" style="vertical-align:middle">남은 작업</span></h3>
+      <p><code>AladinBookSearch</code>는 <strong><code>SampleScene</code>에 아예 붙어 있지 않고</strong>(스크립트 GUID로 씬 전체를 검색해도 안 나옵니다), <code>BarcodeFilter.On Matched</code>도 비어 있습니다. ISBN → 알라딘 조회까지 이으려면 컴포넌트를 씬에 올리고 <code>On Matched</code>에 연결해야 합니다.</p>
+
+      <div class="note">
+        <span class="lbl">폐기된 계획</span>
+        <p>이전 판에서 제안했던 <code>IBarcodeDecoder</code> + ZXing 어댑터 분리와 <code>versionDefines</code> 조건부 컴파일은 <strong>접었습니다.</strong> <code>versionDefines</code>는 UPM 패키지와 Unity 모듈만 조회하는데 ZXing은 NuGetForUnity가 푼 생 DLL이라 애초에 감지되지 않습니다. 개인용이라 DLL을 패키지에 동봉하는 쪽이 맞습니다 — 자세한 근거는 <a href="#decisions">Section 05</a>에 있습니다.</p>
+      </div>
+    </section>
+
+    <section id="decisions">
+      <h2>Section 05</h2>
+      <p class="h2-sub">되돌리기 전에 이유를 알아야 하는 것들</p>
+      <p>소스 주석에도 남아 있습니다.</p>
+
+      <h4>패키지 구성</h4>
+      <ul>
+        <li><strong>ZXing DLL을 패키지에 동봉</strong> — 배포용이라면 어댑터 분리가 맞지만, 혼자 쓸 거면 순수 오버헤드입니다. <code>Assets/</code>의 NuGetForUnity 설치본을 참조하면 패키지가 자기완결적이지 않아 매 프로젝트에서 "먼저 ZXing 설치"를 기억해야 합니다. 대신 <strong>쓰는 쪽에서 ZXing을 또 설치하면 어셈블리 중복 에러</strong>가 나므로 둘 중 하나만 둬야 합니다</li>
+        <li><strong><code>Assets/Packages/</code>와 <code>packages.config</code> 항목을 함께 삭제</strong> — 폴더만 지우면 NuGetForUnity가 복원해서 DLL이 두 벌이 됩니다</li>
+        <li><strong>클래스명을 <code>BarcodeScannerController</code>로</strong> — 네임스페이스 <code>Bameoki.BarcodeScanner</code> 안에 <code>BarcodeScanner</code> 타입이 있으면 이름 해석이 충돌합니다</li>
+        <li><strong><code>.androidlib</code>에 액티비티를 넣지 않음</strong> — 원래 <code>Assets/Plugins/Android/AndroidManifest.xml</code>에 런처 액티비티까지 들어 있었습니다. 그대로 패키지에 넣으면 쓰는 쪽 앱의 진입점을 덮어씁니다. 권한만 기여하고 액티비티는 앱 쪽에 남깁니다</li>
+      </ul>
+
+      <h4>카메라와 프리뷰</h4>
+      <ul>
+        <li><strong>요청 해상도 상한(1920×1080)</strong> — 해상도를 지정하지 않으면 센서 원본(수천만 화소)이 그대로 들어와 OS가 앱을 OOM kill 하는 걸 실기기에서 확인함</li>
+        <li><strong>미러링을 <code>localScale</code>이 아닌 <code>uvRect</code>로 처리</strong> — <code>localScale</code> Y 반전은 같은 Transform의 회전과 합성되어 90/270도에서 대각선 반사가 되고, 회전 방향이 반대로 보임</li>
+        <li><strong>프리뷰 크기를 <code>AspectRatioFitter</code>가 아니라 직접 계산</strong> — 회전이 같은 Transform에 걸려 있는데 그 컴포넌트는 회전을 모른 채 로컬 공간에서만 크기를 잡습니다(E6). RawImage에 붙어 있으면 자동으로 끕니다</li>
+        <li><strong>크롭 비율은 회전 시 뒤집음</strong> — <code>scanRegion</code> 비율은 화면(회전 후) 기준인데 카메라 프레임은 항상 가로로 들어옴. 중앙 대칭 크롭이라 회전 방향 부호는 몰라도 됨. <strong>프리뷰와는 좌표계가 다르다는 점에 주의</strong></li>
+        <li><strong>카메라를 소유하는 쪽을 패키지에 둠</strong> — 텍스처를 밖에서 받는 구조도 검토했지만, 이 모듈의 실질 가치가 디코딩이 아니라 권한·수명주기 처리입니다. 중복 억제도 단일 프레임이 아니라 프레임 스트림의 상태라 스테이트리스 디코더로는 구현할 수 없습니다</li>
+      </ul>
+
+      <h4>인식 정확도</h4>
+      <ul>
+        <li><strong>포맷을 넓게 열지 않음</strong> — 넓힐수록 오인식과 프레임당 비용이 함께 늡니다(E8)</li>
+        <li><strong>접두 검사는 장식이 아님</strong> — EAN-13 체크섬을 통과하는 오인식이 실제로 존재합니다. <code>9791139729771</code> → <code>9197139729771</code>처럼 짝수 자리 두 개가 교환되면 체크섬은 그대로 맞습니다. 이때 978/979 접두 검사가 마지막 방어선이 됩니다</li>
+        <li><strong>쿨다운 해제 기준은 프레임 수가 아니라 시간</strong> — 단발성 블러로 쿨다운이 풀리면 중복 억제가 무의미해지므로 완충이 필요합니다. 프레임 수로 세면 <code>scanInterval</code>을 만질 때마다 실제 대기 시간이 따라 움직여, 튜닝 노브 두 개가 서로 얽힙니다(D2)</li>
+        <li><strong>쿨다운은 코드별, 해제는 전체</strong> — 억제는 "이 코드를 방금 발행했다"는 코드 단위 사실이지만, 미스 구간은 "대상이 프레임에서 사라졌다"는 전역 사실입니다. 그래서 해제는 사전을 통째로 비웁니다. 이 비대칭이 곧 사전 크기를 묶어두는 장치이기도 합니다(D1)</li>
+        <li><strong><code>AspectRatioFitter.aspectMode</code>를 코드에서 강제 설정했던 이유</strong> — Inspector 기본값 <code>None</code>이면 <code>aspectRatio</code>를 넣어도 박스 크기가 조정되지 않는 함정. 지금은 컴포넌트 자체를 쓰지 않지만, 다시 도입한다면 같은 함정을 밟게 됩니다</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer>
+    패키지 사용법은 <code>Packages/com.bameoki.barcodescanner/README.md</code>에 따로 있습니다. 이 노트는 왜 그렇게 되어 있는지를 다룹니다. 같은 내용이 <code>Docs/BarcodeScanner.md</code>에도 있고, 이 페이지의 원본은 <code>Docs/BarcodeScanner.artifact.html</code>입니다 — 셋은 같은 판이므로 한쪽만 고치지 말 것. 중복 억제 결함 2건은 해결됐고, 08-15 실기기 1차 검증에서 c4·c8·c9가 통과했습니다. 남은 검증은 6건 + D2 재무장입니다.
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var box = document.getElementById('checks');
+    var KEY = 'bcs-checks-v2';
+    var state = {};
+    try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+
+    var inputs = box.querySelectorAll('input[type="checkbox"]');
+    Array.prototype.forEach.call(inputs, function (el) {
+      if (state[el.dataset.k]) { el.checked = true; }
+      el.addEventListener('change', function () {
+        state[el.dataset.k] = el.checked;
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      });
+    });
+
+    document.getElementById('reset').addEventListener('click', function () {
+      Array.prototype.forEach.call(inputs, function (el) { el.checked = false; });
+      state = {};
+      try { localStorage.removeItem(KEY); } catch (e) {}
+    });
+  })();
+</script>
+
+

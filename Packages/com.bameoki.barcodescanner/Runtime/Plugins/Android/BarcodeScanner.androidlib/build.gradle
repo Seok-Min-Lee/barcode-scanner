@@ -1,0 +1,28 @@
+// Unity가 .androidlib에 자동 생성하는 build.gradle에는 namespace가 빠져 있어서
+// AGP 8에서 "Namespace not specified"로 빌드가 실패한다. 그래서 직접 둔다.
+// 이 파일이 있으면 Unity는 생성하지 않고 이걸 그대로 복사해서 쓴다.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.bameoki.barcodescanner'
+
+    compileSdk 36
+    buildToolsVersion = "36.0.0"
+
+    defaultConfig {
+        // 라이브러리의 minSdk는 앱의 minSdk보다 크면 병합 단계에서 에러가 난다.
+        // 낮게 잡아두면 어떤 앱에 붙여도 걸리지 않는다. (targetSdk는 라이브러리에선 무시되므로 생략)
+        minSdk 21
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    sourceSets {
+        main {
+            // 매니페스트가 src/main/ 이 아니라 모듈 루트에 있다.
+            manifest.srcFile 'AndroidManifest.xml'
+        }
+    }
+}

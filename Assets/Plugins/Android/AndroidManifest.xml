@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Assets/Plugins/Android/AndroidManifest.xml을 직접 두면 Unity가 이 파일을 unityLibrary 모듈
+      매니페스트의 기반으로 사용하고, 기본 템플릿(Apk/UnityManifest.xml)에만 있는 런처 액티비티는
+      자동으로 채워주지 않는다. Player Settings의 Application Entry가 GameActivity로 설정되어
+      있으므로(Configuration > Application Entry Point), 기본 템플릿의 GameActivity 블록을 그대로 포함한다.
+      Activity 모드로 바꾸면 com.unity3d.player.UnityPlayerActivity + @style/UnityThemeSelector 블록으로 교체해야 한다.
+
+      카메라 권한(android.permission.CAMERA)은 여기 두지 않는다. barcodescanner 패키지의
+      Runtime/Plugins/Android/BarcodeScanner.androidlib/AndroidManifest.xml이 라이브러리 매니페스트로
+      병합해 준다. 빌드 후 실제로 병합됐는지는 Library/Bee/Android/Prj/*/gradleOut/launcher/build/
+      intermediates/merged_manifests/ 아래 결과물로 확인할 것.
+    -->
+    <application>
+        <activity android:name="com.unity3d.player.UnityPlayerGameActivity"
+                  android:theme="@style/BaseUnityGameActivityTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+            <meta-data android:name="android.app.lib_name" android:value="game" />
+        </activity>
+    </application>
+</manifest>
